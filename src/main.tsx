@@ -43,7 +43,7 @@ function Auth() {
           const data = new FormData(e.currentTarget)
           setBusy(true)
           try {
-            await login({ email: String(data.get('email')), password: String(data.get('password')) })
+            await login({ email: String(data.get('email')), password: String(data.get('password')) }, data.has('persist'))
             location.reload()
           } catch {
             setError('Could not sign in. Check your connection and credentials.')
@@ -59,6 +59,9 @@ function Auth() {
         <label>
           Password
           <input name="password" type="password" autoComplete="current-password" required />
+        </label>
+        <label style={{flexDirection:'row',alignItems:'center'}}>
+          <input type="checkbox" name="persist" style={{width:'auto'}} /> Stay signed in on this device
         </label>
         {error && <p>{error}</p>}
         <button className="primary" disabled={busy}>
@@ -224,7 +227,7 @@ function App() {
             {cloud && <button onClick={logout}>Sign Out</button>}
           </>
         ) : (
-          <p>Opening OwlPad…</p>
+          <p>Opening OwlPad.</p>
         )}
       </main>
     )

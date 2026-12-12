@@ -55,9 +55,9 @@ function upgrade(items: Legacy[]) {
       item.kind = 'note'
       item.list = true
     }
-    if (item.kind === 'media' && (item.waiting || /^([⏳⌛])️?$/.test(item.label ?? ''))) {
+    if (item.kind === 'media' && (item.waiting || /^([??])??$/.test(item.label ?? ''))) {
       item.watching = true
-      if (/^([⏳⌛])️?$/.test(item.label ?? '')) delete item.label
+      if (/^([??])??$/.test(item.label ?? '')) delete item.label
     }
     if (item.kind !== 'media') delete item.watching
     if (item.kind === 'media' && item.group === 'Games') {
@@ -144,14 +144,23 @@ const key: string = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || ''
 export const cloud = !!(url || key)
 type Session = { access_token: string; refresh_token: string; expires_at: number }
 const sessionKey = 'nocturne:' + url
-let session: Session | null = JSON.parse(sessionStorage.getItem(sessionKey) || 'null')
+let storage = cloud && localStorage.getItem(sessionKey) ? localStorage : sessionStorage
+const loadSession = (): Session | null => JSON.parse(storage.getItem(sessionKey) || 'null')
+let session = cloud ? loadSession() : null
+if (cloud) window.addEventListener('storage', event => {
+  if (storage === localStorage && (event.key === sessionKey || event.key === null)) {
+    session = loadSession()
+    if (!session) location.reload()
+  }
+})
 export function signedIn() {
   return !cloud || !!session
 }
 export function signOut() {
-  sessionStorage.removeItem(sessionKey)
+  storage.removeItem(sessionKey)
   if (session)
     void fetch(url + '/auth/v1/logout?scope=local', {
+      keepalive:true,
       method: 'POST',
       headers: { apikey: key, Authorization: 'Bearer ' + session.access_token },
     }).catch(() => {})
@@ -161,6 +170,7 @@ export function signOut() {
 let refreshing: Promise<void> | undefined
 export async function login(
   credentials: { email: string; password: string } | { refresh_token: string },
+  persist = false,
 ) {
   if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url) || !key.startsWith('sb_publishable_'))
     throw Error('Check the Supabase URL and publishable key.')
@@ -172,13 +182,24 @@ export async function login(
   })
   if (!response.ok) throw Error('Sign in again. Check your email and password.')
   const { access_token, refresh_token, expires_at } = await response.json()
+  if (grant === 'password') {
+    storage = persist ? localStorage : sessionStorage
+    sessionStorage.removeItem(sessionKey)
+  } else if (!session || !loadSession()) {
+    throw Error('Signed out.')
+  }
   session = { access_token, refresh_token, expires_at }
-  sessionStorage.setItem(sessionKey, JSON.stringify(session))
+  storage.setItem(sessionKey, JSON.stringify(session))
 }
 
 async function remote(query: string, method = 'GET', data?: object) {
   if (session && session.expires_at < Date.now() / 1000 + 60) {
-    refreshing ??= login({ refresh_token: session.refresh_token }).finally(() => {
+    refreshing ??= navigator.locks.request(sessionKey, async () => {
+      session = loadSession()
+      if (!session) throw Error('Signed out.')
+      if (session.expires_at < Date.now() / 1000 + 60)
+        await login({ refresh_token: session.refresh_token })
+    }).finally(() => {
       refreshing = undefined
     })
     await refreshing
@@ -206,15 +227,7 @@ export async function read(revision?: number): Promise<Snapshot | null> {
     const changes = revision === undefined ? '' : '&revision=gt.' + revision
     const [row] = await remote('?select=revision,items' + changes)
     if (!row && revision === undefined) {
-      // Concurrent first sign-ins can both find an empty table.
-      try {
-        await remote('', 'POST', { items: [] })
-      } catch {
-        /* check for the other insert below */
-      }
-      const [created] = await remote('?select=revision,items')
-      if (!created) throw Error('Check database setup.')
-      return created
+      throw Error('This account has no OwlPad workspace. Sign out and use the owner account.')
     }
     return row || null
   }
