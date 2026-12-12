@@ -1,0 +1,13 @@
+node_modules/
+dist/
+cloud-dist/
+.env*
+private/
+*.sqlite*
+*.log
+*.local
+*.lnk
+*.bundle
+*.db*
+owlpad-*.json
+Publish-OwlPad.cmd
