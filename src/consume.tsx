@@ -6,6 +6,7 @@ import { ordered, rearrange, useReorder, type Drop } from './reorder'
 import { genres, hasSubgenre, type Entry } from './store'
 import {Dropdown} from './dropdown'
 import './consume.css'
+import { RichNote } from './richNote'
 
 const categoryIcons = ['anime', 'film', 'television', 'cartoons', 'movies', 'animated', 'games'] as const
 const scores = Array.from({length: 10}, (_, i) => i + 1)
@@ -162,7 +163,7 @@ export function MediaEditor({initial,db,busy,close,save,error}:EditProps) {
   return <Dialog title={original ? 'Edit Title' : 'Add Title'} close={close}>
     <form className="mediaForm" onSubmit={e => {
       e.preventDefault()
-      if (entry.title.trim() && !blocked) save({...entry,title:entry.title.trim(),note:entry.note?.trim(),
+      if (entry.title.trim() && !blocked) save({...entry,title:entry.title.trim(),
         order:entry.group === original?.group ? entry.order : undefined,
         superhero:hasSubgenre(entry.group) ? !!entry.superhero : undefined,
         completedGame:games ? entry.completedGame : undefined})
@@ -192,7 +193,10 @@ export function MediaEditor({initial,db,busy,close,save,error}:EditProps) {
       </div>
       {games && <div className="toggles"><button type="button" aria-pressed={!!entry.completedGame}
         onClick={() => patch({completedGame:!entry.completedGame})}><Diamond decorative/>100% Complete</button></div>}
-      <label>Review<textarea rows={4} value={entry.note || ''} onChange={e => patch({note:e.target.value})}/></label>
+      <div className="field">Review
+        <RichNote label="Review" value={{note:entry.note ?? '',noteMarkup:entry.noteMarkup}}
+          onChange={patch} readOnly={busy}/>
+      </div>
       {(error || changed) && <p className="warning">{changed ? 'This title changed elsewhere. Reopen it before saving.' : error}</p>}
       <footer>
         {original && <button type="button" className="trash" aria-label="Move to History" title="Move to History" disabled={blocked} onClick={() => save({...original,archived:true})}>

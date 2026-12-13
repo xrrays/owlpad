@@ -3,6 +3,7 @@ import { entrySpaces, type Area, type Entry } from './store'
 import { type Catalog } from './model'
 import { Dropdown, TypeMenu } from './dropdown'
 import { Icon } from './art'
+import { RichNote } from './richNote'
 
 export function Dialog({
   title,
@@ -65,11 +66,11 @@ export function Editor({ initial, db, close, save, busy, error }: EditorProps) {
     setDraft((old) => ({ ...old, ...fields }))
   }
   function commit() {
-    if (!draft.title.trim() || busy) return
+    if (!draft.title.trim() || busy || changed) return
     const moved = draft.parent !== original?.parent || draft.area !== original?.area || draft.group !== original?.group
     save({ ...draft, list: listOn, done: draft.kind === 'task' && draft.done,
       order: moved ? undefined : draft.order, title: draft.title.trim(),
-      note: draft.note?.trim(), label: draft.label?.trim() }, hasChildren && !listOn)
+      label: draft.label?.trim() }, hasChildren && !listOn)
   }
   return (
     <Dialog title={original ? 'Edit Entry' : 'New Entry'} close={close}>
@@ -113,14 +114,10 @@ export function Editor({ initial, db, close, save, busy, error }: EditorProps) {
             onChange={(e) => patch({ label: e.target.value })}
           />
         </label>
-        <label>
-          Notes
-          <textarea
-            rows={5}
-            value={draft.note || ''}
-            onChange={(e) => patch({ note: e.target.value })}
-          />
-        </label>
+        <div className="field">Notes
+          <RichNote label="Notes" value={{note:draft.note ?? '',noteMarkup:draft.noteMarkup}}
+            onChange={patch} onSave={commit} readOnly={busy}/>
+        </div>
         {changed && (
           <div className="warning">
             This entry changed on another device. Copy your draft and reopen the entry before saving.

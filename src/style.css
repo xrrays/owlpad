@@ -579,14 +579,12 @@ footer .trash:hover:not(:disabled) { color:#ff835c; }
   .rowTitle { gap: 5px; }
   .nested { margin-left: 8px; padding-left: 3px; }
   .genres button { font-size: 12px; }
-}
-@media (max-width: 960px) {
   html, body { overflow:hidden; overscroll-behavior:none; }
   #root { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
   .toolbar { position:relative; background:var(--bg); padding-top:6px; }
   button { touch-action:manipulation; }
   .logo { position:absolute; left:50%; transform:translateX(-50%); top:6px; height:38px; }
-  .toolbar nav, .consume .joined {
+  .toolbar nav, .bottomSpaces, .consume .joined {
     display:flex;
     flex-wrap:nowrap;
     flex-shrink:0;
@@ -596,8 +594,8 @@ footer .trash:hover:not(:disabled) { color:#ff835c; }
     overscroll-behavior-x:contain;
     scrollbar-width:none;
   }
-  .toolbar nav::-webkit-scrollbar, .consume .joined::-webkit-scrollbar { display:none; }
-  .toolbar nav button, .consume .joined button {
+  .toolbar nav::-webkit-scrollbar, .bottomSpaces::-webkit-scrollbar, .consume .joined::-webkit-scrollbar { display:none; }
+  .toolbar nav button, .bottomSpaces button, .consume .joined button {
     flex:1 0 auto;
     width:auto;
     padding:10px 15px;
@@ -606,17 +604,22 @@ footer .trash:hover:not(:disabled) { color:#ff835c; }
   }
   .consume .categories button { min-width:9.5rem; flex-direction:row; gap:6px; font-size:12px; }
   .consume .mediaFilters button { font-size:12px; padding-inline:14px; }
+  .bottomSpaces {flex:0 0 48px; margin:0 10px max(8px,env(safe-area-inset-bottom)); border:1px solid #242424}
+  .bottomSpaces button {font-size:16px; height:46px; padding-inline:18px}
+  #root .toast {top:auto;bottom:calc(65px + env(safe-area-inset-bottom))}
 }
 @media (max-width: 740px) {
   .toolbar, .workspace { width: calc(100% - 24px); }
-  .workspace { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr); padding-block:10px max(10px,env(safe-area-inset-bottom)); }
+  .workspace { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr); padding-block:8px; }
+  .hero .capture, .hero .scenePicker {bottom:10px}
+  .consume {padding-bottom:8px}
   .workspace[data-detail=true] { grid-template-columns:38px minmax(0,1fr); gap:6px; }
   .workspace[data-detail=false] .detail, .workspace[data-detail=true] .directory { display:none; }
   .workspace[data-detail=true] .returnRail {
     display:flex;
-    background:#14110f;
-    color:var(--accent);
-    border:1px solid #352c25;
+    background:#101010;
+    color:#ccc;
+    border:1px solid #282828;
     border-radius:11px;
   }
   .rowGrip {
@@ -631,6 +634,10 @@ footer .trash:hover:not(:disabled) { color:#ff835c; }
     -webkit-touch-callout:none;
   }
   .row { gap:4px; padding-inline:0 6px; }
+  .rowTitle { font-size:.89rem; }
+  .nested .rowTitle { font-size:.85rem; }
+  .row[data-selected=true] {background:#1a1a1a;color:var(--text)}
+  .rowTitle .rowLabel {font-size:.7rem}
   .rowTitle .rowLabel { padding-right:6px; }
   .rowActions button, .restore { width:30px; height:40px; }
   .rowActions svg, .restore svg, .detail .actions svg { width:17px; height:17px; }
@@ -645,7 +652,7 @@ footer .trash:hover:not(:disabled) { color:#ff835c; }
   .filter input, .capture input { font-size: 16px; }
   .items { min-height: 88px; }
   .detail { padding: 10px 16px; }
-  .detail h2 { margin: 2px 0 12px; font-size: 23px; }
+  .detail h2 { margin: 2px 0 10px; font-size: 21px; }
   .detail textarea { padding: 12px 0; min-height: 70px; }
   .detail footer { padding-top: 7px; }
   .capture { width: 94%; padding-inline: 8px; gap: 5px; }
@@ -658,6 +665,27 @@ footer .trash:hover:not(:disabled) { color:#ff835c; }
   .capture { height: 44px; }
 }
 
+.statusEdge {position:fixed; inset:0 0 auto; height:1px; background:var(--bg); z-index:10; pointer-events:none}
+@supports (-webkit-touch-callout:none) {
+  @media (display-mode:standalone) and (orientation:portrait) {
+    /* Leave the system scroll-edge effect a blank strip to sample on older installations. */
+    .toolbar {padding-top:22px}
+    .toolbar .logo {top:22px}
+  }
+}
+.consume .mediaCommands .filter, .consume .mediaCommands .pick, .consume .mediaCommands .addItem {
+  min-height:32px; height:32px; padding:0 8px; font-size:.8rem;
+}
+.mediaCommands .filter input {font-size:inherit}
+.mediaCommands .pick {width:4.8rem}
+.mediaCommands svg {width:15px; height:15px}
+@media(max-width:740px){
+  .consume .mediaCommands .filter, .consume .mediaCommands .pick, .consume .mediaCommands .addItem {
+    padding:0 6px; font-size:12px; gap:4px;
+  }
+  .mediaCommands .pick {width:4rem}
+  .mediaCommands .filter input:focus {font-size:16px}
+}
 .centerpiece {
   position:absolute; left:50%; top:27%; transform:translate(-50%,-50%);
   color:#fff5e6; padding:10px; border-radius:12px; white-space:nowrap;
@@ -719,19 +747,15 @@ footer .trash:hover:not(:disabled) { color:#ff835c; }
   .scenePicker {background:#100e0ddd;color:#fff0dd;border-color:#654231}
 }
 @container (max-aspect-ratio: 1/1) {
-  .illustration[data-scene="Moonwater"] {--focus:16%}
-  .illustration[data-scene="The Six"] {--focus:92%}
+  .illustration[data-scene] img {object-position:50% 50%}
   .illustration img {mask-image:none}
   .illustration::after {
     background:radial-gradient(ellipse 45% 15% at 50% 15%,#0009,transparent),
       linear-gradient(#05050522,transparent 35%,transparent 75%,#050505b0);
   }
   .illustration + .centerpiece {top:15%;text-shadow:0 2px 7px #000,0 0 20px #000}
-  .illustration[data-scene="The Six"] + .centerpiece {top:58%}
-  .illustration[data-scene="The Six"]::after {
-    background:radial-gradient(ellipse 45% 15% at 50% 58%,#0009,transparent),
-      linear-gradient(transparent 74%,#050505b0);
-  }
+  .illustration[data-scene="Nightshift"] + .centerpiece {top:11%;text-shadow:0 2px 4px #000,0 0 14px #000}
+  .illustration[data-scene="The Six"] + .centerpiece {top:22%}
 }
 @media(prefers-reduced-motion:no-preference){
   .hero canvas,.illustration img {animation:dawn .42s ease-out}

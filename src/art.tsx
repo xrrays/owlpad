@@ -56,14 +56,14 @@ export function Icon({ name, size = 19 }: { name: SymbolName; size?: number }) {
 function paint(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d')!
   const { width, height } = canvas.getBoundingClientRect()
-  const ratio = Math.min(devicePixelRatio, 2)
+  const ratio = Math.min(devicePixelRatio, width < 740 ? 3 : 2)
   canvas.width = width * ratio
   canvas.height = height * ratio
   ctx.scale(ratio, ratio)
   if (!width || !height) return
   const center = width / 2
   const horizon = height * 0.67
-  const radius = Math.min(width * 0.19, height * 0.158)
+  const radius = Math.min(width * (width < height ? 0.26 : 0.19), height * 0.158)
   let seed = 639
   function random() {
     seed = (seed * 16807) % 2147483647

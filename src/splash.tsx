@@ -37,7 +37,10 @@ export function Splash() {
   const src = artwork[name]
   return <>
     {src ? <div key={name} className="illustration" data-scene={name}>
-      <img src={src} alt="" fetchPriority="high" />
+      <picture>
+        <source media="(orientation: portrait)" srcSet={src.replace('.webp','-p.webp')}/>
+        <img src={src} alt="" fetchPriority="high" />
+      </picture>
     </div> : <Panorama/>}
     <Centerpiece/>
     <button className="scenePicker" aria-label="Next splash" title={scenes[index]+' · Next splash'} onClick={()=>{

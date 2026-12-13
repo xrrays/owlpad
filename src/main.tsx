@@ -18,6 +18,7 @@ import { Dialog, Editor } from './editor'
 import { Splash } from './splash'
 import { Icon } from './art'
 import { Workspace } from './workspace'
+import type { NoteDraft } from './richNote'
 import { Consume, MediaEditor } from './consume'
 import { Fonts } from './fonts'
 import { Dropdown, TypeMenu } from './dropdown'
@@ -74,7 +75,15 @@ function Auth() {
 }
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : 'Could not save.')
+const phoneLayout = '(max-width: 740px), (max-width: 960px) and (max-height: 500px) and (pointer: coarse)'
 function App() {
+  const [phone, setPhone] = useState(() => matchMedia(phoneLayout).matches)
+  useEffect(() => {
+    const query = matchMedia(phoneLayout)
+    const resize = () => setPhone(query.matches)
+    query.addEventListener('change',resize)
+    return () => query.removeEventListener('change',resize)
+  },[])
   const [snapshot, setSnapshot] = useState<Snapshot>()
   const [error, setError] = useState('')
   const [offline, setOffline] = useState('')
@@ -86,7 +95,7 @@ function App() {
   const [space,setSpace] = useState<Area>('Notes')
   const [kind,setKind] = useState<'note'|'task'>('note')
   const [list,setList] = useState(false)
-  const [notes, setNotes] = useState<Record<string, {text: string; original: string}>>({})
+  const [notes, setNotes] = useState<Record<string, NoteDraft>>({})
   const unsaved = !!capture || !!draft || Object.keys(notes).length > 0
   useEffect(() => {
     if (!unsaved) return
@@ -158,6 +167,7 @@ function App() {
       }
       if (
         e.key === '/' &&
+        !(document.activeElement instanceof HTMLElement && document.activeElement.isContentEditable) &&
         !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName || '')
       ) {
         e.preventDefault()
@@ -238,7 +248,7 @@ function App() {
         <button className="logo" onClick={() => go('Now')} aria-label="OwlPad home">
           <img src="/icon.png" alt="" />
         </button>
-        <nav aria-label="Main">{pages.map(nav)}</nav>
+        {!phone && <nav aria-label="Main">{pages.map(nav)}</nav>}
         <div className="tools">
           <Fonts />
           <button title="Search (Ctrl K)" aria-label="Search" aria-current={page === 'Search' ? 'page' : undefined}
@@ -277,6 +287,7 @@ function App() {
             return next
           })}/>
       )}
+      {phone && <nav className="bottomSpaces" aria-label="Main">{pages.map(nav)}</nav>}
       {offline && <div className="warning" role="alert">
         {offline} <button onClick={refresh}>Reconnect</button>
         {cloud && <button onClick={logout}>Sign Out</button>}

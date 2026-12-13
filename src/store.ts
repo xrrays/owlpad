@@ -13,6 +13,7 @@ export type Entry = {
   parent: string
   kind: Kind
   note?: string
+  noteMarkup?: string
   label?: string
   list?: boolean
   done?: boolean
@@ -114,6 +115,7 @@ export function validate(items: Entry[]) {
       !['task', 'list', 'note', 'media'].includes(item.kind) ||
       typeof item.parent !== 'string' ||
       (item.note != null && typeof item.note !== 'string') ||
+      (item.noteMarkup != null && typeof item.noteMarkup !== 'string') ||
       (item.label != null && typeof item.label !== 'string') ||
       (item.kind === 'media') !== (item.area === 'Consume' && !item.parent) ||
       [item.list,item.watching,item.completedGame,item.done,item.archived,item.superhero].some(v => v != null && typeof v !== 'boolean') ||

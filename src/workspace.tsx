@@ -4,6 +4,7 @@ import { newEntry, type Catalog, type Page } from './model'
 import { type Entry } from './store'
 import { ordered, rearrange, useReorder, type Drop, type Rank } from './reorder'
 import { Split } from './split'
+import { RichNote, sameNote, type NoteDraft } from './richNote'
 
 function ArchivedTime({stamp}:{stamp?:string}) {
   if (!stamp) return <small className="archivedTime">Date unknown</small>
@@ -15,7 +16,6 @@ function ArchivedTime({stamp}:{stamp?:string}) {
 }
 
 type View = Exclude<Page, 'Now' | 'Consume'>
-type NoteDraft = { text: string; original: string }
 type Props = {
   page: View
   db: Catalog
@@ -66,7 +66,8 @@ export function Workspace({page, db, edit, change, save, busy, notes, setNote}: 
   const current = selected && shown(selected) && (top.includes(selected) ||
     db.parents(selected).some(p => top.includes(p))) ? selected : top[0]
   const pending = current && notes[current.id]
-  const conflict = pending && pending.original !== (current?.note || '')
+  const saved = {note:current?.note ?? '',noteMarkup:current?.noteMarkup}
+  const conflict = pending && !sameNote(pending.original,saved)
   const canAdd = !archive && page !== 'Search'
   const childrenOf = (id: string) => ordered((db.children.get(id) || []).filter(i => visible.has(i)))
   const parentRow = (item: Entry) => archive ? !!db.children.get(item.id)?.length : db.isParent(item)
@@ -202,7 +203,7 @@ export function Workspace({page, db, edit, change, save, busy, notes, setNote}: 
   }
 
   async function saveNote(item: Entry, draft: NoteDraft) {
-    if (await change({...item, note:draft.text})) setNote(item.id)
+    if (await change({...item, note:draft.note, noteMarkup:draft.noteMarkup})) setNote(item.id)
   }
 
   return (
@@ -244,19 +245,13 @@ export function Workspace({page, db, edit, change, save, busy, notes, setNote}: 
             {current.rating && <span>{current.rating} / 10</span>}
             {current.watching && <span>Next Up</span>}
           </div>}
-          <textarea aria-label="Entry Notes" key={current.id} placeholder="Notes" readOnly={archive || busy || current.kind === 'media'}
-            value={pending?.text ?? current.note ?? ''}
-            onChange={e => {
-              const text = e.target.value
-              const original = pending?.original ?? current.note ?? ''
-              setNote(current.id, text === original ? undefined : {text,original})
+          <RichNote label="Entry Notes" key={current.id} readOnly={archive || busy || current.kind === 'media'}
+            value={pending ?? saved}
+            onChange={next => {
+              const original = pending?.original ?? saved
+              setNote(current.id,sameNote(next,original) ? undefined : {...next,original})
             }}
-            onKeyDown={e => {
-              if (e.key === 's' && (e.ctrlKey || e.metaKey)) {
-                e.preventDefault()
-                if (pending && !conflict && !busy) void saveNote(current,pending)
-              }
-            }}/>
+            onSave={()=>{if (pending && !conflict && !busy) void saveNote(current,pending)}}/>
           {pending && <footer>
             {conflict && <span>Notes changed elsewhere. Copy your draft before discarding.</span>}
             <button disabled={busy} onClick={() => setNote(current.id)}>Discard</button>
