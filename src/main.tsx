@@ -62,7 +62,7 @@ function Auth() {
           <input name="password" type="password" autoComplete="current-password" required />
         </label>
         <label style={{flexDirection:'row',alignItems:'center'}}>
-          <input type="checkbox" name="persist" style={{width:'auto'}} /> Stay signed in on this device
+          <input type="checkbox" name="persist" style={{width:'auto'}} /> STAY SIGNED IN ON THIS DEVICE
         </label>
         {error && <p>{error}</p>}
         <button className="primary" disabled={busy}>

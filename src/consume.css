@@ -184,9 +184,6 @@
   .categories {margin-top:5px;}
   .categories button {font-size:clamp(10px,2.8vw,13px); flex-direction:column;gap:4px;}
   .categories button svg {width:18px;height:18px}
-  .mediaFilters {display:grid;grid-template-columns:repeat(4,1fr)}
-  .mediaFilters:has(button:nth-child(5)) {grid-template-columns:repeat(5,1fr)}
-  .mediaFilters:has(button:nth-child(6)) {grid-template-columns:repeat(3,1fr)}
   .mediaFilters button {font-size:clamp(10px,2.75vw,12px);padding:8px 1px}
   .mediaFilters small, .mediaFilters svg {display:none}
   .mediaFilters .diamond {width:8px;height:8px}

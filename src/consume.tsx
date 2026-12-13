@@ -97,7 +97,7 @@ export function Consume({db, busy, edit, save}: Props) {
       </button>)}
     </div>
     <div className="mediaTools">
-      <div className="mediaFilters joined">
+      <div key={group} className="mediaFilters joined">
         {Object.entries(filters).map(([name,items]) => <button key={name}
           aria-pressed={filter === name} onClick={() => {setFilter(name);setScore(undefined)}}>
           {name === '100%' && <Diamond decorative/>}

@@ -32,13 +32,14 @@ export function useReorder(list: RefObject<HTMLDivElement | null>,
   function start(event: PointerEvent<HTMLDivElement>) {
     const element = event.target as Element
     if (!event.isPrimary || event.button !== 0) return
-    // The action button doubles as a touch drag target so titles can still scroll.
-    if (!element.closest('.rowEdit, .restore, .mediaTile[data-movable=true] strong') &&
-        !(event.pointerType === 'mouse' && element.closest('.rowTitle, .mediaTile'))) return
+    // A touch drag may finish without a click. Never suppress the next gesture.
+    skipClick.current = false
+    // On phones keep the title scrollable and reserve dragging for the grip.
+    if (!element.closest('.rowGrip, .mediaTile[data-movable=true] strong') &&
+        !(event.pointerType === 'mouse' && element.closest('.rowTitle, .rowEdit, .restore, .mediaTile'))) return
     const source = element.closest<HTMLElement>('[data-movable=true]')
     const from = source?.dataset.entry
     const host = list.current
-    skipClick.current = false
     if (!source || !from || !host) return
     const origin = source.getBoundingClientRect()
     let preview: HTMLElement | undefined

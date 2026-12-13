@@ -55,9 +55,10 @@ function upgrade(items: Legacy[]) {
       item.kind = 'note'
       item.list = true
     }
-    if (item.kind === 'media' && (item.waiting || /^([??])??$/.test(item.label ?? ''))) {
+    const hourglass = /^[\u23f3\u231b]\ufe0f?$/.test(item.label ?? '')
+    if (item.kind === 'media' && (item.waiting || hourglass)) {
       item.watching = true
-      if (/^([??])??$/.test(item.label ?? '')) delete item.label
+      if (hourglass) delete item.label
     }
     if (item.kind !== 'media') delete item.watching
     if (item.kind === 'media' && item.group === 'Games') {

@@ -29,6 +29,7 @@ type Props = {
 
 export function Workspace({page, db, edit, change, save, busy, notes, setNote}: Props) {
   const [selection, select] = useState('')
+  const [detailOpen, setDetailOpen] = useState(false)
   const [expanded, expand] = useState(new Set<string>())
   const [searchToggles, toggleSearch] = useState(new Set<string>())
   const [search, setSearch] = useState('')
@@ -104,8 +105,12 @@ export function Workspace({page, db, edit, change, save, busy, notes, setNote}: 
     toggleSearch(new Set())
   }, [search])
 
-  function choose(item: Entry) {
+  function choose(item: Entry, disclosure = false) {
     select(item.id)
+    if (!disclosure && (!parentRow(item) || (item.kind === 'note' && (item.note || notes[item.id])))) {
+      setDetailOpen(true)
+      if (window.matchMedia('(max-width: 740px)').matches) return
+    }
     if (!parentRow(item)) return
     const next = new Set(query ? searchToggles : expanded)
     if (next.has(item.id)) next.delete(item.id)
@@ -140,8 +145,13 @@ export function Workspace({page, db, edit, change, save, busy, notes, setNote}: 
             const target = siblings[siblings.indexOf(item) + (up ? -1 : 1)]
             if (target) void move({from:item.id, to:target.id, position: up ? 'before' : 'after'})
           }}>
+          {movable(item) && <span className="rowGrip" aria-hidden="true">
+            <svg viewBox="0 0 12 18" width="12" height="18" fill="currentColor">
+              {[3,9,15].map(y=><g key={y}><circle cx="3" cy={y} r="1.4"/><circle cx="9" cy={y} r="1.4"/></g>)}
+            </svg>
+          </span>}
           {parent && <button className="disclosure" aria-expanded={open}
-            aria-label={(open ? 'Collapse ' : 'Expand ') + item.title} onClick={() => choose(item)}>
+            aria-label={(open ? 'Collapse ' : 'Expand ') + item.title} onClick={() => choose(item,true)}>
             <Icon name="next" size={17}/>
           </button>}
           {task && <button className="circle" aria-pressed={!!item.done}
@@ -196,7 +206,7 @@ export function Workspace({page, db, edit, change, save, busy, notes, setNote}: 
   }
 
   return (
-    <Split>
+    <Split detail={detailOpen && current?.id === selection} back={() => setDetailOpen(false)}>
       <section className="directory">
         <header>
           <h1>{page}</h1>

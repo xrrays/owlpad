@@ -96,6 +96,10 @@ test('phone capture, desktop edit and completion, phone restore', async (t) => {
   await phone.reload()
   await tab(phone, 'Life')
   await row(phone).click()
+  await phone.locator('.returnRail').waitFor()
+  assert.equal(await phone.getByLabel('Entry Notes').inputValue(), 'This is a draft.')
+  await phone.locator('.returnRail').tap()
+  await button(phone,'Expand Sample Task').tap()
   await phone.locator('.nested .rowTitle').waitFor()
   await button(phone,'Reopen First Subtask').click()
   await button(phone,'Complete First Subtask').waitFor()
@@ -389,4 +393,53 @@ test('imported movie groups, chart position and manually edited classifications'
   assert.equal(await page.locator('.mediaTile').count(),2)
   await animated.click()
   assert.equal(await page.getByLabel('Rate 8 out of 10').getAttribute('aria-pressed'),'true')
+})
+
+test('phone tab strips, touch reordering and legacy hourglass labels', async t => {
+  const headers = { 'X-OwlPad':'1', Origin:base }
+  const snapshot = await (await fetch(base+'/api/workspace',{headers})).json()
+  const note = {area:'Save',kind:'note',parent:''}
+  const series = {area:'Consume',kind:'media',group:'Television',parent:''}
+  snapshot.items.push({...note,id:'top',title:'First Note'}, {...note,id:'bottom',title:'Second Note'},
+    {...series,id:'plain',title:'Plain'}, {...series,id:'active',title:'Current',label:'\u23f3'})
+  assert.equal((await fetch(base+'/api/workspace',{
+    method:'PUT',headers,body:JSON.stringify(snapshot)
+  })).status,200)
+  const browser = await chromium.launch({channel:'chrome'})
+  t.after(() => browser.close())
+  const page = await browser.newPage({viewport:{width:402,height:874},isMobile:true,hasTouch:true})
+  page.setDefaultTimeout(4500)
+  await page.goto(base)
+  await page.locator('.hero').waitFor()
+  const logo = await page.locator('.logo').boundingBox()
+  assert.equal(logo.x + logo.width/2,201)
+  assert.equal((await page.locator('.illustration').boundingBox()).height,(await page.locator('.hero').boundingBox()).height)
+  const tap = name => page.getByRole('button',{name,exact:true}).tap()
+  await tap('Save')
+  const start = await page.locator('[data-entry=bottom] .rowGrip').boundingBox()
+  const end = await page.locator('[data-entry=top]').boundingBox()
+  const cdp = await page.context().newCDPSession(page)
+  const touch = (type,y) => cdp.send('Input.dispatchTouchEvent',
+    {type,touchPoints:y ? [{x:start.x+12,y}] : []})
+  await touch('touchStart',start.y+18)
+  await touch('touchMove',start.y+2)
+  await touch('touchMove',end.y+5)
+  await page.locator('.dragPreview').waitFor()
+  await touch('touchEnd')
+  await page.getByRole('status').waitFor()
+  await page.reload()
+  await tap('Save')
+  await page.locator('[data-entry=bottom]').waitFor()
+  const order = await page.locator('.items .row').evaluateAll(rows=>rows.map(row=>row.dataset.entry))
+  assert.ok(order.indexOf('bottom') < order.indexOf('top'))
+  await tap('Consume')
+  await tap('TELEVISION')
+  for (const strip of ['nav','.categories','.mediaFilters']) {
+    assert.ok(await page.locator(strip).evaluate(el=>el.scrollWidth>el.clientWidth &&
+      getComputedStyle(el).scrollbarWidth==='none' && el.scrollHeight===el.clientHeight))
+  }
+  await page.locator('.mediaFilters button').filter({hasText:'NEXT UP'}).tap()
+  await page.locator('[data-entry=active]').waitFor()
+  assert.equal(await page.locator('[data-entry=plain]').count(),0)
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),402)
 })
