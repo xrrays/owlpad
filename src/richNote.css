@@ -4,7 +4,9 @@ dialog .noteBox {background:#0a0a0a;border:1px solid #36373d;border-radius:8px;f
 .formatBar {display:flex;gap:2px;border-block:1px solid #282828;padding:4px 0;align-items:center;flex:none}
 dialog .formatBar {border-top:0;padding-inline:6px}
 .formatBar button {color:#c3c0bd;flex:0 1 34px;min-width:0;height:32px;border-radius:6px;font:500 15px system-ui}
-.formatBar button:hover {background:#202020}
+@media (hover: hover) and (pointer: fine) {
+  .formatBar button:hover {background:#202020}
+}
 .formatBar button[aria-pressed=true] {color:#ffa563;background:#2a1d13}
 .formatBar button:nth-child(1) {font-weight:800}
 .formatBar button:nth-child(2) {font:italic 19px Georgia,serif}
