@@ -60,6 +60,7 @@ function paint(canvas: HTMLCanvasElement) {
   canvas.width = width * ratio
   canvas.height = height * ratio
   ctx.scale(ratio, ratio)
+  if (!width || !height) return
   const center = width / 2
   const horizon = height * 0.67
   const radius = Math.min(width * 0.19, height * 0.158)
@@ -177,3 +178,4 @@ export function Panorama() {
   }, [])
   return <canvas ref={canvas} aria-hidden="true" />
 }
+

@@ -30,6 +30,7 @@ const mime = {
   '.js': 'text/javascript',
   '.css': 'text/css',
   '.png': 'image/png',
+  '.webp': 'image/webp',
   '.webmanifest': 'application/manifest+json',
 }
 export const server = createServer(async (req, res) => {

@@ -15,7 +15,8 @@ import {
 } from './store'
 import { pages, catalog, newEntry, type Page } from './model'
 import { Dialog, Editor } from './editor'
-import { Icon, Panorama } from './art'
+import { Splash } from './splash'
+import { Icon } from './art'
 import { Workspace } from './workspace'
 import { Consume, MediaEditor } from './consume'
 import { Fonts } from './fonts'
@@ -227,7 +228,7 @@ function App() {
             {cloud && <button onClick={logout}>Sign Out</button>}
           </>
         ) : (
-          <p>Opening OwlPad.</p>
+          <p>Opening OwlPad…</p>
         )}
       </main>
     )
@@ -249,8 +250,7 @@ function App() {
       </header>
       {isNow ? (
         <main className="hero">
-          <Panorama />
-          <h1>Owl<em>Pad</em></h1>
+          <Splash />
           <form className="capture" onSubmit={async e => {
             e.preventDefault()
             if (!capture.trim()) return

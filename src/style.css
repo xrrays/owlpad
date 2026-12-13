@@ -143,19 +143,6 @@ nav button:hover, nav button[aria-current]:hover { border-color: var(--accent); 
   container-type: size;
 }
 .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
-.hero h1 {
-  margin-top: 20cqh;
-  font: 720 min(16.5cqh,17vw)/1 'Segoe UI',sans-serif;
-  color: #ffefdc;
-  letter-spacing: -.065em;
-}
-.hero em {
-  margin-left: .055em;
-  font-family: Georgia, 'Times New Roman', serif;
-  font-weight: 400;
-  color: #ff9b55;
-  padding-right: .12em;
-}
 .capture {
   position: absolute;
   bottom: max(5cqh, env(safe-area-inset-bottom));
@@ -613,14 +600,83 @@ footer .trash:hover:not(:disabled) { color:#ff835c; }
   .detail textarea { padding: 12px 0; min-height: 70px; }
   .detail footer { padding-top: 7px; }
   .capture { width: 94%; padding-inline: 8px; gap: 5px; }
-  .hero h1 { margin-top: 23cqh; }
   dialog { padding: 16px; }
 }
 @media (max-height: 540px) {
   .toolbar { min-height: 0; height: auto; }
   .directory { overflow: auto; }
   .items { min-height: 70px; }
-  .hero h1 { margin-top: 9cqh; }
   .capture { height: 44px; }
 }
 
+.centerpiece {
+  position:absolute; left:50%; top:27%; transform:translate(-50%,-50%);
+  color:#fff5e6; padding:10px; border-radius:12px; white-space:nowrap;
+  text-shadow:0 2px 18px #000a; opacity:.9;
+}
+.centerpiece:hover {opacity:1}
+.centerpiece time {font: 350 clamp(32px,6cqh,66px)/1 'Segoe UI Variable Display','Segoe UI',sans-serif;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.centerpiece time small {font:500 .29em 'Segoe UI',sans-serif;letter-spacing:.08em;margin-left:.5em}
+.centerpiece time span {display:block;text-transform:uppercase;letter-spacing:.2em;font:500 clamp(10px,1.35cqh,15px) 'Segoe UI',sans-serif;margin-top:10px}
+.wordmark {font:800 clamp(32px,min(8cqh,10vw),84px)/1 Bahnschrift,'Segoe UI',sans-serif;letter-spacing:.075em;color:#ffedcf}
+.wordmark span {color:#ffad53}
+.illustration {
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  --focus:50%;
+}
+.illustration[data-scene="Moonwater"] { --focus:27%; }
+.illustration[data-scene="The Six"] { --focus:82%; }
+.illustration[data-scene="Nightshift"] { --focus:41%; }
+.illustration[data-scene="Lifestream"] { --focus:25%; }
+.illustration[data-scene="Perihelion"] { --focus:86%; }
+.illustration[data-scene="After School"] { --focus:79%; }
+.illustration img {
+  width:100%;height:100%;object-fit:cover;
+  object-position:var(--focus) 43%;
+  mask-image:linear-gradient(transparent,#000 10%,#000 72%,transparent 100%);
+}
+.illustration::after {
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(ellipse 23% 28% at 50% 27%,#0009,transparent),
+    linear-gradient(#05050530,transparent 50%,#05050505 70%,#050505d9);
+}
+.illustration[data-scene="The Six"] img {object-position:var(--focus) 10%}
+.illustration[data-scene="After School"] + .centerpiece {
+  background:#040404;transform:translate(-50%,-50%) rotate(-5deg) skew(-6deg);
+  padding:12px 22px;box-shadow:5px 5px #c80020,-3px -3px #fff2dc;
+}
+.illustration[data-scene="After School"] + .centerpiece time {font-weight:850}
+.illustration[data-scene="Nightshift"] + .centerpiece time {
+  font-family:Consolas,monospace;color:#a2f4ff;text-shadow:0 0 12px #03ddff99,2px 1px #c21a72;
+}
+.scenePicker {
+  position:absolute;right:1.5%;bottom:max(5cqh,env(safe-area-inset-bottom));
+  height:clamp(48px,6.3cqh,60px);padding:0 10px;border-radius:12px;
+  color:#e3dcd3bb;border:1px solid transparent;
+}
+.scenePicker span {font:600 10px/1.2 Consolas,monospace;letter-spacing:.16em;text-transform:uppercase}
+.scenePicker:hover {border-color:var(--accent);background:#1119}
+@container (min-aspect-ratio: 21/9) {
+  .illustration img {object-fit:contain;mask-image:linear-gradient(to right,transparent,#000 16%,#000 84%,transparent)}
+  .illustration {width:202cqh;left:50%;transform:translateX(-50%)}
+}
+@container (max-width:1150px) {
+  .hero .capture {width:min(810px,calc(100% - 90px));left:calc(50% - 24px)}
+  .scenePicker {right:6px;width:52px;flex-direction:column;gap:4px;padding:0}
+  .scenePicker span {order:2;font-size:8px;letter-spacing:.05em}
+}
+@container (max-aspect-ratio: 1/1) {
+  .illustration {height:min(85cqh,105cqw);top:54%;transform:translateY(-50%)}
+  .illustration img {mask-image:linear-gradient(transparent,#000 18%,#000 78%,transparent)}
+  .illustration::after {background:linear-gradient(#05050566,transparent 34%)}
+  .illustration + .centerpiece {top:17%}
+  .illustration[data-scene="The Six"] {top:57%;height:min(74cqh,77cqw)}
+  .illustration[data-scene="The Six"] img {mask-image:linear-gradient(transparent,#000 8%,#000 75%,transparent)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .hero canvas,.illustration img {animation:dawn .42s ease-out}
+  @keyframes dawn {from {opacity:.15}}
+}
