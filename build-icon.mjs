@@ -4,21 +4,18 @@ import { readFileSync, writeFileSync } from 'node:fs'
 const browser = await chromium.launch({ channel: 'chrome' })
 try {
   const page = await browser.newPage()
-  const svg = readFileSync('src/owl.svg','utf8')
-  await page.setContent('<style>body{margin:0}svg{display:block;width:100vw;height:100vh}</style>'+svg)
+  const data = readFileSync('public/icon.png').toString('base64')
+  await page.setContent('<style>body{margin:0}img{display:block;width:100vw;height:100vh}</style><img src="data:image/png;base64,'+data+'">')
+  await page.locator('img').evaluate(img=>img.decode())
   const sizes = [16,24,32,48,64,128,256]
   const header = Buffer.alloc(6 + 16*sizes.length)
   header.writeUInt16LE(1,2)
   header.writeUInt16LE(sizes.length,4)
   const pngs = []
   let offset = header.length
-  for(const [index,width] of [...sizes,512].entries()) {
+  for(const [index,width] of sizes.entries()) {
     await page.setViewportSize({width,height:width})
     const png = await page.screenshot({omitBackground:true})
-    if (width === 512) {
-      writeFileSync('public/icon.png',png)
-      break
-    }
     const start = 6 + index*16
     header[start] = header[start+1] = width % 256
     header.writeUInt16LE(1,start+4)

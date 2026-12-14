@@ -27,7 +27,7 @@ import './style.css'
 function Brand() {
   return (
     <div className="brand">
-      <img src="/icon.png" alt="" />
+      <img src="/icon.png?v=obsidian" alt="" />
       OwlPad
     </div>
   )
@@ -246,7 +246,7 @@ function App() {
     <>
       <header className="toolbar">
         <button className="logo" onClick={() => go('Now')} aria-label="OwlPad home">
-          <img src="/icon.png" alt="" />
+          <img src="/icon.png?v=obsidian" alt="" />
         </button>
         {!phone && <nav aria-label="Main">{pages.map(nav)}</nav>}
         <div className="tools">
