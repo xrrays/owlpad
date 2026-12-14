@@ -20,12 +20,13 @@ dialog .noteBody {flex:none;height:clamp(100px,18dvh,190px);padding:10px}
 .noteBody ul {padding-left:1.45em;margin:0}
 .noteBody li {touch-action:pan-y pinch-zoom}
 .noteBody li::marker {color:#bdb5ae}
-.noteBody font[size="2"] {font-size:13px}
-.noteBody font[size="3"] {font-size:16px}
-.noteBody font[size="5"] {font-size:22px}
+.noteBody {font-size:1.1rem;--small:15px;--normal:1.1rem;--large:24px}
+.noteBody font[size="2"] {font-size:var(--small)}
+.noteBody font[size="3"] {font-size:var(--normal)}
+.noteBody font[size="5"] {font-size:var(--large)}
+.formatBar .undoEdit {margin-left:auto}
 @media(max-width:740px) {
-  .noteBody {font-size:16px}
-  .noteBody[contenteditable=false] {font-size:15px}
+  .noteBody {font-size:14px;--small:12px;--normal:14px;--large:20px}
   .formatBar button {height:35px}
   .detail .noteBox {min-height:130px}
 }

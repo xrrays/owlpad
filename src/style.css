@@ -262,7 +262,7 @@ nav button[aria-current], .joined button[aria-pressed=true], .toggles button[ari
   min-height: 40px;
   text-align: left;
   padding-block: 7px;
-  font-size: .96rem;
+  font-size: 1.06rem;
   font-weight: 500;
 }
 .rowTitle span { flex: 1; overflow-wrap: anywhere; }
@@ -282,7 +282,7 @@ nav button[aria-current], .joined button[aria-pressed=true], .toggles button[ari
 .rowTitle i { display: inline-flex; }
 .rowTitle i svg { color: var(--accent); }
 .nested { margin: 0 0 5px 21px; padding-left: 6px; border-left: 1px solid #3b312b; }
-.nested .rowTitle { font-size: .91rem; min-height: 36px; }
+.nested .rowTitle { font-size: 1rem; min-height: 36px; }
 .circle { flex:none; width: 18px; height: 18px; border: 1.5px solid currentColor; border-radius: 50%; }
 .circle svg { opacity: 0; }
 @media (hover: hover) and (pointer: fine) {
@@ -671,8 +671,8 @@ footer .trash { padding:8px; }
     -webkit-touch-callout:none;
   }
   .row { gap:4px; padding-inline:0 6px; }
-  .rowTitle { font-size:.89rem; }
-  .nested .rowTitle { font-size:.85rem; }
+  .rowTitle { font-size:.83rem; }
+  .nested .rowTitle { font-size:.8rem; }
   .row[data-selected=true] {background:#1a1a1a;color:var(--text)}
   .rowTitle .rowLabel {font-size:.7rem}
   .rowTitle .rowLabel { padding-right:6px; }

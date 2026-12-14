@@ -9,6 +9,7 @@ export type Kind = 'task' | 'note' | 'media'
 export type Entry = {
   id: string
   title: string
+  exactTitle?: boolean
   area: Area
   parent: string
   kind: Kind
@@ -127,7 +128,7 @@ export function validate(items: Entry[]) {
       index.size !== items.length
     )
       throw Error('Invalid backup data.')
-    item.title = titleCase(item.title)
+    if (item.exactTitle !== true) item.title = titleCase(item.title)
     let cursor = item
     const seen = new Set([item.id])
     while (cursor.parent) {

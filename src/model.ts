@@ -43,6 +43,8 @@ export function catalog(items: Entry[]) {
   function update(next: Entry, ungroup = false) {
     const original = index.get(next.id)
     if (!original) return [...items, next]
+    // A deliberate rename wins over automatic title casing on future syncs.
+    if (next.title !== original.title) next = {...next, exactTitle:true}
     if (!!next.archived !== !!original.archived) {
       next = {...next, archivedAt:next.archived ? new Date().toISOString() : undefined}
     }

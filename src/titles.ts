@@ -19,6 +19,8 @@ export function titleCase(value: string) {
   const allCaps = title === title.toUpperCase() && /\s/.test(title)
   return title.replace(/[\p{L}\d]+(?:['’][\p{L}\d]+)*/gu, (word, position) => {
     const lower = word.toLowerCase()
+    if (lower === 's' && title[position-1] === '(' && title[position+1] === ')') return 's'
+    if (/^v\d+$/i.test(word) && /^\.\d/.test(title.slice(position+word.length))) return lower
     if (words.has(lower)) return words.get(lower)!
     if (/^s\d+e\d+$/i.test(word)) return word.toUpperCase()
     if (position && position + word.length < title.length && minor.has(lower) &&

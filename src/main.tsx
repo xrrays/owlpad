@@ -55,11 +55,11 @@ function Auth() {
       >
         <h1>Welcome Back</h1>
         <label>
-          Email
+          USERNAME
           <input name="email" type="email" autoComplete="username" required />
         </label>
         <label>
-          Password
+          PASSWORD
           <input name="password" type="password" autoComplete="current-password" required />
         </label>
         <label style={{flexDirection:'row',alignItems:'center'}}>
@@ -67,7 +67,7 @@ function Auth() {
         </label>
         {error && <p>{error}</p>}
         <button className="primary" disabled={busy}>
-          Sign In
+          SIGN IN
         </button>
       </form>
     </main>

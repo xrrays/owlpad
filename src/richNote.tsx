@@ -137,6 +137,13 @@ export function RichNote({label,value,onChange,readOnly,onSave}:Props) {
         onPointerDown={e=>{remember();e.preventDefault()}}
         onMouseDown={e=>e.preventDefault()}
         onClick={()=>run(cmd,size)}>{text}</button>)}
+      <button type="button" className="undoEdit" aria-label="Undo edit" title="Undo (Ctrl+Z)"
+        onPointerDown={e=>{remember();e.preventDefault()}} onMouseDown={e=>e.preventDefault()}
+        onClick={()=>run('undo')}>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M9 4 4 9l5 5M4 9h10a6 6 0 0 1 0 12h-4"/>
+        </svg>
+      </button>
     </div>}
     <div ref={ref} className="noteBody" role="textbox" aria-label={label} aria-multiline="true"
       aria-readonly={!!readOnly} contentEditable={!readOnly} suppressContentEditableWarning

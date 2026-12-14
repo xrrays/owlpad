@@ -199,7 +199,7 @@ test('reorder, reparent, undo, save font preference, and retain media ratings', 
   await move('c','b',.5)
   await page.locator('.branch:has(> [data-entry=b]) [data-entry=c]').waitFor()
   assert.match(await page.getByRole('status').innerText(), /SAVED/)
-  await page.getByRole('button',{name:'UNDO'}).click()
+  await page.getByRole('button',{name:'UNDO',exact:true}).click()
   await page.locator('.branch:has(> [data-entry=a]) [data-entry=c]').waitFor()
   await move('c','b',.5)
   await page.getByLabel('Fonts',{exact:true}).click()
