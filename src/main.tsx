@@ -19,7 +19,7 @@ import { Splash } from './splash'
 import { Icon } from './art'
 import { Workspace } from './workspace'
 import type { NoteDraft } from './richNote'
-import { Consume, MediaEditor } from './consume'
+import { Consume, MediaEditor, saveMediaPlacement } from './consume'
 import { Fonts } from './fonts'
 import { Dropdown, TypeMenu } from './dropdown'
 import './style.css'
@@ -298,7 +298,7 @@ function App() {
       {draft?.kind === 'media' && (
         <MediaEditor initial={draft} db={db} busy={busy} error={error}
           close={() => {setDraft(undefined);setError('')}}
-          save={async item => { if (await change(item, true)) setDraft(undefined) }}/>
+          save={async (item,beforeId) => { if (await save(saveMediaPlacement(db,item,beforeId),true)) setDraft(undefined) }}/>
       )}
       {draft && draft.kind !== 'media' && (
         <Editor

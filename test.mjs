@@ -502,3 +502,85 @@ test('portrait scenes, bottom spaces, rich text and swipe nesting persist', asyn
   assert.equal(await child.innerText(),'Child')
   for(const selector of ['b','i','u','font[size="5"]']) await child.locator(selector).waitFor()
 })
+
+
+test('Score tiers support desktop and touch ranking, initial placement and reload', async t => {
+  const headers = {'X-OwlPad':'1',Origin:base}
+  const snapshot = await (await fetch(base+'/api/workspace',{headers})).json()
+  const media = {area:'Consume',kind:'media',group:'Anime Movies',parent:''}
+  snapshot.items.push(
+    {...media,id:'rank-a',title:'Rank Alpha',rating:8},
+    {...media,id:'rank-b',title:'Rank Beta',rating:8},
+    {...media,id:'rank-c',title:'Rank Gamma',rating:8},
+    {...media,id:'rank-low',title:'Rank Lower',rating:6},
+    {...media,id:'rank-backlog',title:'Rank Backlog'},
+  )
+  assert.equal((await fetch(base+'/api/workspace',{
+    method:'PUT',headers,body:JSON.stringify(snapshot)
+  })).status,200)
+  const browser = await chromium.launch({channel:'chrome'})
+  t.after(()=>browser.close())
+  const pc=await browser.newPage({viewport:{width:1440,height:900}})
+  const phone=await browser.newPage({viewport:{width:402,height:874},isMobile:true,hasTouch:true})
+  const open=async p=>{
+    await p.goto(base)
+    await p.locator('nav button').filter({hasText:'Consume'}).click()
+    await p.getByRole('button',{name:'ANIME MOVIES',exact:true}).click()
+    await p.locator('[data-entry=rank-a]').waitFor()
+  }
+  const tile=(p,id)=>p.locator('[data-entry="'+id+'"]')
+  const titles=p=>p.locator('section[aria-label="8/10"] .mediaName').allTextContents()
+  const saveDialog=async p=>{
+    await p.locator('dialog .primary').click()
+    await p.locator('dialog').waitFor({state:'hidden'})
+  }
+  await open(pc)
+  assert.deepEqual(await titles(pc),['Rank Alpha','Rank Beta','Rank Gamma'])
+  const drag=async (source,target,accept)=>{
+    const a=await tile(pc,source).boundingBox(), b=await tile(pc,target).boundingBox()
+    await pc.mouse.move(a.x+a.width/2,a.y+a.height/2)
+    await pc.mouse.down()
+    await pc.mouse.move(b.x+b.width*.2,b.y+b.height/2,{steps:12})
+    await pc.locator('.dragPreview').waitFor()
+    assert.equal(await tile(pc,target).getAttribute('data-drop'),accept?'before':null)
+    const saved=accept ? pc.waitForResponse(r=>r.request().method()==='PUT') : undefined
+    await pc.mouse.up()
+    if(saved) assert.equal((await saved).status(),200)
+  }
+  await drag('rank-c','rank-a',true)
+  await pc.waitForFunction(()=>document.querySelector('section[aria-label="8/10"] .mediaName')?.textContent==='Rank Gamma')
+  await drag('rank-c','rank-low',false)
+  assert.deepEqual(await titles(pc),['Rank Gamma','Rank Alpha','Rank Beta'])
+  await open(pc)
+  assert.deepEqual(await titles(pc),['Rank Gamma','Rank Alpha','Rank Beta'])
+  await pc.getByRole('button',{name:'Add Title',exact:true}).click()
+  await pc.getByLabel('Title',{exact:true}).fill('Rank New')
+  await pc.getByLabel('Rate 8 out of 10').click()
+  await pick(pc,'Tier Position','2 · Before Rank Alpha')
+  await saveDialog(pc)
+  assert.deepEqual(await titles(pc),['Rank Gamma','Rank New','Rank Alpha','Rank Beta'])
+  await tile(pc,'rank-backlog').click()
+  await pc.getByLabel('Rate 8 out of 10').click()
+  assert.equal(await pc.getByRole('button',{name:'Tier Position'}).innerText(),'Bottom of Tier (5)')
+  await saveDialog(pc)
+  assert.deepEqual(await titles(pc),['Rank Gamma','Rank New','Rank Alpha','Rank Beta','Rank Backlog'])
+  await open(phone)
+  const a=await tile(phone,'rank-c').locator('.mediaGrip').boundingBox()
+  const b=await tile(phone,'rank-a').boundingBox()
+  assert.ok(a && b)
+  const cdp=await phone.context().newCDPSession(phone)
+  const touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]})
+  await touch('touchStart',a.x+a.width/2,a.y+a.height/2)
+  await touch('touchMove',a.x+a.width/2,a.y+a.height/2+12)
+  await touch('touchMove',b.x+b.width*.8,b.y+b.height/2)
+  await phone.locator('.dragPreview').waitFor()
+  assert.equal(await tile(phone,'rank-a').getAttribute('data-drop'),'after')
+  const saved=phone.waitForResponse(r=>r.request().method()==='PUT')
+  await touch('touchEnd')
+  assert.equal((await saved).status(),200)
+  await open(phone)
+  assert.deepEqual(await titles(phone),['Rank New','Rank Alpha','Rank Gamma','Rank Beta','Rank Backlog'])
+  await open(pc)
+  assert.deepEqual(await titles(pc),['Rank New','Rank Alpha','Rank Gamma','Rank Beta','Rank Backlog'])
+  assert.equal(await tile(pc,'rank-low').locator('xpath=ancestor::section').getAttribute('aria-label'),'6/10')
+})

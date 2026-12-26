@@ -129,7 +129,19 @@
 .mediaTile > svg { color: #ada7a1; }
 .mediaName { flex: 1; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
 .mediaTile strong { color: #ffac6b; font-size: 1rem; }
-.mediaTile[data-movable=true] strong { touch-action: none; padding: 9px; margin: -9px; cursor: grab; }
+.mediaGrip { display:none; }
+.mediaTile[data-movable=true] { cursor:grab; user-select:none; }
+.mediaTile[data-movable=true]:active { cursor:grabbing; }
+@media (pointer: coarse), (hover: none) {
+  .mediaGrip {
+    display:flex; flex:none; align-items:center; justify-content:center;
+    width:20px; height:100%; margin-left:-4px; color:#81786f;
+    touch-action:none; -webkit-touch-callout:none; cursor:grab;
+  }
+  .mediaTile[data-movable=true] { cursor:pointer; }
+}
+.tierPosition { margin-top:12px; }
+.tierPosition .dropdown, .tierPosition .pick { width:100%; min-width:0; }
 .mediaTile[data-dragging=true] { opacity: .5; }
 .mediaTile[data-drop=before] { box-shadow: -3px 0 var(--accent); }
 .mediaTile[data-drop=after] { box-shadow: 3px 0 var(--accent); }

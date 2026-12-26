@@ -35,7 +35,7 @@ export function useReorder(list: RefObject<HTMLDivElement | null>,
     // A touch drag may finish without a click. Never suppress the next gesture.
     skipClick.current = false
     // On phones keep the title scrollable and reserve dragging for the grip.
-    if (!element.closest('.rowGrip, .mediaTile[data-movable=true] strong') &&
+    if (!element.closest('.rowGrip, .mediaGrip') &&
         !(event.pointerType === 'mouse' && element.closest('.rowTitle, .rowEdit, .restore, .mediaTile'))) return
     const source = element.closest<HTMLElement>('[data-movable=true]')
     const from = source?.dataset.entry
