@@ -164,10 +164,34 @@ export function RichNote({label,value,onChange,readOnly,onSave}:Props) {
           return
         }
         if (e.key===' ' && bullet()) e.preventDefault()
-        if (e.key==='Tab' && window.getSelection()?.anchorNode?.parentElement?.closest('li')) {
-          e.preventDefault()
-          remember()
-          run(e.shiftKey?'outdent':'indent')
+        if (e.key==='Tab') {
+          const sel = window.getSelection()
+          const box = ref.current
+          if (box && sel?.rangeCount && box.contains(sel.getRangeAt(0).commonAncestorContainer)) {
+            const range = sel.getRangeAt(0)
+            const node = range.startContainer
+            // Empty bullets commonly anchor the caret on the LI itself (not a text
+            // node). Looking only at parentElement misses that exact Enter/Tab case.
+            const element = node instanceof Element ? node : node.parentElement
+            let line: Element | null | undefined = element?.closest('li')
+            if (!line && range.collapsed && element?.tagName==='UL') {
+              const child = element.childNodes[range.startOffset] ??
+                element.childNodes[range.startOffset-1]
+              if (child instanceof Element && child.tagName==='LI') {
+                line = child
+                const caret = document.createRange()
+                caret.selectNodeContents(line)
+                caret.collapse(true)
+                sel.removeAllRanges()
+                sel.addRange(caret)
+              }
+            }
+            if (line && box.contains(line)) {
+              e.preventDefault()
+              remember()
+              run(e.shiftKey?'outdent':'indent')
+            }
+          }
         }
         if (e.key.toLowerCase()==='s' && (e.ctrlKey || e.metaKey) && onSave) {
           e.preventDefault()

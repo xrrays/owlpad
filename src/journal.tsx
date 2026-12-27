@@ -7,6 +7,7 @@ import { dateKey, daysInMonth, formatDay, fullDay, journalId, localDay, monthNam
 import type { Entry } from './store'
 import './journal.css'
 
+const firstYear = 2026
 const scores = [1,2,3,4,5]
 const moods = ['Unlogged','Terrible','Bad','Average','Good','Excellent']
 type DayValue = NoteValue & {rating?: number}
@@ -29,7 +30,7 @@ function YearStats({entries,year}: {entries: Entry[];year:number}) {
   return <div className="journalSummary" aria-label="Year summary">
     <div><span>AVERAGE</span><strong>{mean?.toFixed(1) ?? '—'}<small>/5</small></strong></div>
     <div><span>DAYS LOGGED</span><strong>{entries.length}<small>/{total}</small></strong></div>
-    <div><span>4–5 DAYS</span><strong>{entries.length ? Math.round(positive/entries.length*100)+'%' : '—'}</strong></div>
+    <div title="Percentage of logged days rated 4/5 or 5/5"><span>RATED 4–5/5</span><strong>{entries.length ? Math.round(positive/entries.length*100)+'%' : '—'}</strong></div>
   </div>
 }
 
@@ -108,7 +109,7 @@ export function Journal({db,busy,phone,drafts,setDraft,save}:Props) {
     if (openDetail) setDetail(true)
   }
   function changeYear(next:number) {
-    if (next<1900 || next>currentYear) return
+    if (next<firstYear || next>currentYear) return
     const last = db.journal.filter(i=>i.journalDate?.startsWith(next+'-') && i.journalDate<=today)
       .map(i=>i.journalDate!).sort().at(-1)
     choose(next===currentYear ? today : last ?? dateKey(next,1,1),false)
@@ -150,7 +151,7 @@ export function Journal({db,busy,phone,drafts,setDraft,save}:Props) {
   const analytics = <>
     <Statistics entries={entries}/>
     <div className="journalSearch">
-        <div className="filter"><Icon name="Search" size={18}/><input type="search" aria-label="Search journal year" placeholder="Search this year" value={query} onChange={e=>setQuery(e.target.value)}/></div>
+        <div className="filter"><Icon name="Search" size={18}/><input type="search" aria-label="Search journal year" placeholder="Search This Year" value={query} onChange={e=>setQuery(e.target.value)}/></div>
         {text && <div className="journalMatches">
           {matches.length ? matches.map(i=><button key={i.id} onClick={()=>choose(i.journalDate!)}>
             <strong>{formatDay(i.journalDate!,{month:'short',day:'numeric'})}</strong>
@@ -166,7 +167,7 @@ export function Journal({db,busy,phone,drafts,setDraft,save}:Props) {
         <div>
           <span className="journalEyebrow">YEAR IN PIXELS</span>
           <div className="journalYear">
-            <button aria-label="Previous year" disabled={year<=1900} onClick={()=>changeYear(year-1)}><Icon name="next" size={20}/></button>
+            <button aria-label="Previous year" disabled={year<=firstYear} onClick={()=>changeYear(year-1)}><Icon name="next" size={20}/></button>
             <h1>{year}</h1>
             <button aria-label="Next year" disabled={year>=currentYear} onClick={()=>changeYear(year+1)}><Icon name="next" size={20}/></button>
           </div>
