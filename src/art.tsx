@@ -56,11 +56,14 @@ export function Icon({ name, size = 19 }: { name: SymbolName; size?: number }) {
 function paint(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d')!
   const { width, height } = canvas.getBoundingClientRect()
-  const ratio = Math.min(devicePixelRatio, width < 740 ? 3 : 2)
-  canvas.width = width * ratio
-  canvas.height = height * ratio
-  ctx.scale(ratio, ratio)
   if (!width || !height) return
+  // Native device resolution, with a bounded backing store for 4K/retina screens.
+  const ratio = Math.min(devicePixelRatio || 1, 4, Math.sqrt(18000000/(width*height)))
+  canvas.width = Math.round(width * ratio)
+  canvas.height = Math.round(height * ratio)
+  ctx.setTransform(canvas.width/width,0,0,canvas.height/height,0,0)
+  ctx.lineJoin = 'round'
+  ctx.lineCap = 'round'
   const center = width / 2
   const horizon = height * 0.67
   const radius = Math.min(width * (width < height ? 0.26 : 0.19), height * 0.158)
@@ -76,21 +79,23 @@ function paint(canvas: HTMLCanvasElement) {
   ctx.scale(Math.max(1.8, width / height), 1)
   const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, height * 0.8)
   glow.addColorStop(0, '#ff9335')
-  glow.addColorStop(0.18, '#de4512')
-  glow.addColorStop(0.39, '#7a200c')
-  glow.addColorStop(0.62, '#300e09')
+  glow.addColorStop(0.13, '#ec581c')
+  glow.addColorStop(0.34, '#8c270e')
+  glow.addColorStop(0.57, '#35100e')
   glow.addColorStop(1, '#050505')
   ctx.fillStyle = glow
   ctx.fillRect(-height, -height, height * 2, height * 2)
   ctx.restore()
 
-  for (let i = 0; i < width / 4; i++) {
+  for (let i = 0; i < Math.min(950,width / 3); i++) {
     const x = random() * width
     const y = random() * horizon
     if (Math.abs(x - center) < Math.min(170, width * 0.28) && y < height * 0.5) continue
-    const size = random() * 1.6 + 0.35
-    ctx.fillStyle = 'rgba(255,225,192,' + (0.22 + random() * 0.64) + ')'
-    ctx.fillRect(x, y, size, size)
+    const size = random() * 0.9 + 0.25
+    ctx.fillStyle = 'rgba(255,225,192,' + (0.17 + random() * 0.65) + ')'
+    ctx.beginPath()
+    ctx.arc(x,y,size,0,Math.PI*2)
+    ctx.fill()
   }
   for (const [u,v,r] of [[0.16,0.27,6],[0.34,0.43,4],[0.68,0.17,5],[0.83,0.37,7],[0.93,0.14,3]]) {
     const x = u * width, y = v * height
@@ -106,9 +111,14 @@ function paint(canvas: HTMLCanvasElement) {
   }
 
   ctx.save()
-  ctx.strokeStyle = '#ffba7c44'
+  ctx.strokeStyle = '#ffba7c38'
+  ctx.lineWidth = .8
   ctx.beginPath()
   ctx.arc(center, horizon, radius * 1.22, 0, Math.PI * 2)
+  ctx.stroke()
+  ctx.strokeStyle = '#ffba7c15'
+  ctx.beginPath()
+  ctx.arc(center, horizon, radius * 1.42, 0, Math.PI * 2)
   ctx.stroke()
   ctx.beginPath()
   ctx.arc(center, horizon, radius, 0, Math.PI * 2)
@@ -133,7 +143,7 @@ function paint(canvas: HTMLCanvasElement) {
       color.addColorStop(0.5, '#ffcb7f')
       color.addColorStop(1, '#f96228')
       ctx.beginPath()
-      for (let x = -2; x <= width+4; x+=3) {
+      for (let x = -2; x <= width+4; x+=Math.max(1,width/1600)) {
         const t = x / width
         const side = Math.abs(t-0.5)*2
         const phase = t*13+layer*4+depth*2.8
@@ -161,9 +171,9 @@ function paint(canvas: HTMLCanvasElement) {
   ridge(2,0.9,0.19)
   const fade = ctx.createLinearGradient(0,0,0,height)
   fade.addColorStop(0,'#050505')
-  fade.addColorStop(0.16,'#05050500')
-  fade.addColorStop(0.7,'#05050500')
-  fade.addColorStop(1,'#050505')
+  fade.addColorStop(0.10,'#05050500')
+  fade.addColorStop(0.82,'#05050500')
+  fade.addColorStop(1,'#050505b8')
   ctx.fillStyle=fade
   ctx.fillRect(0,0,width,height)
 }

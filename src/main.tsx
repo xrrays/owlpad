@@ -16,6 +16,7 @@ import {
 import { pages, catalog, newEntry, type Page } from './model'
 import { Dialog, Editor } from './editor'
 import { Splash } from './splash'
+import { Journal, type JournalDraft } from './journal'
 import { Icon } from './art'
 import { Workspace } from './workspace'
 import type { NoteDraft } from './richNote'
@@ -96,7 +97,8 @@ function App() {
   const [kind,setKind] = useState<'note'|'task'>('note')
   const [list,setList] = useState(false)
   const [notes, setNotes] = useState<Record<string, NoteDraft>>({})
-  const unsaved = !!capture || !!draft || Object.keys(notes).length > 0
+  const [journalDrafts, setJournalDrafts] = useState<Record<string, JournalDraft>>({})
+  const unsaved = !!capture || !!draft || Object.keys(notes).length > 0 || Object.keys(journalDrafts).length > 0
   useEffect(() => {
     if (!unsaved) return
     const warn = (event: BeforeUnloadEvent) => {
@@ -238,7 +240,7 @@ function App() {
             {cloud && <button onClick={logout}>Sign Out</button>}
           </>
         ) : (
-          <p>Opening OwlPad…</p>
+          <p>OPENING OWLPAD…</p>
         )}
       </main>
     )
@@ -278,6 +280,14 @@ function App() {
         </main>
       ) : page === 'Consume' ? (
         <Consume db={db} edit={edit} save={save} busy={busy}/>
+      ) : page === 'Journal' ? (
+        <Journal db={db} busy={busy} save={save} phone={phone} drafts={journalDrafts}
+          setDraft={(date, value) => setJournalDrafts(previous => {
+            const next = {...previous}
+            if (value) next[date] = value
+            else delete next[date]
+            return next
+          })}/>
       ) : (
         <Workspace key={page} page={page} db={db} edit={edit} change={change} save={save} busy={busy} notes={notes}
           setNote={(id, value) => setNotes(previous => {

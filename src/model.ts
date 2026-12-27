@@ -33,7 +33,9 @@ export function catalog(items: Entry[]) {
   function path(item: Entry) {
     return [item.area, ...parents(item).map((p) => p.title), item.group].filter(Boolean).join(' / ')
   }
-  const visible = items.filter((item) => !parents(item).some((p) => p.archived))
+  // Journal days are separate from the task tree and global note search.
+  const journal = items.filter(item => item.area === 'Journal')
+  const visible = items.filter((item) => item.area !== 'Journal' && !parents(item).some((p) => p.archived))
   const active = visible.filter((item) => !item.archived)
   const archived = visible.filter((item) => item.archived)
   const hasChildren = (item: Entry) => !!children.get(item.id)?.some(child => !child.archived)
@@ -66,6 +68,6 @@ export function catalog(items: Entry[]) {
     const ranks = new Map(siblings.map((item,i) => [item.id,i]))
     return updated.map(i => ranks.has(i.id) ? {...i,order:ranks.get(i.id)} : i)
   }
-  return { index, children, parents, path, active, archived, update, isParent, hasChildren }
+  return { index, children, parents, path, active, archived, journal, update, isParent, hasChildren }
 }
 export type Catalog = ReturnType<typeof catalog>

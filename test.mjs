@@ -54,7 +54,7 @@ test('phone capture, desktop edit and completion, phone restore', async (t) => {
   for (const page of [phone, pc]) {
     assert.equal(await page.evaluate(() => document.documentElement.scrollHeight === innerHeight), true)
     assert.deepEqual(await page.locator('nav button').allInnerTexts(),
-      ['LIFE', 'WORK', 'CODEX', 'SAVE', 'NOTES', 'CONSUME', 'HISTORY'])
+      ['LIFE', 'WORK', 'CODEX', 'SAVE', 'NOTES', 'CONSUME', 'JOURNAL', 'HISTORY'])
     await tab(page,'Work')
     await page.getByLabel('OwlPad home').click()
     await page.locator('.hero').waitFor()
@@ -583,4 +583,138 @@ test('Score tiers support desktop and touch ranking, initial placement and reloa
   await open(pc)
   assert.deepEqual(await titles(pc),['Rank New','Rank Alpha','Rank Gamma','Rank Beta','Rank Backlog'])
   assert.equal(await tile(pc,'rank-low').locator('xpath=ancestor::section').getAttribute('aria-label'),'6/10')
+})
+
+
+test('Journal leap-year grid, one record per day, rich notes, cross-device edits and clear undo', async t => {
+  const browser = await chromium.launch({channel:'chrome'})
+  t.after(()=>browser.close())
+  const pc=await browser.newPage({viewport:{width:1920,height:1080}})
+  const phone=await browser.newPage({viewport:{width:402,height:874},isMobile:true,hasTouch:true,deviceScaleFactor:3})
+  for (const page of [pc,phone]) page.setDefaultTimeout(6000)
+  const tab=(page,name)=>page.locator('nav button').filter({hasText:new RegExp('^'+name+'$','i')})
+  const calendar=async page=>{
+    await tab(page,'Journal').click()
+    await page.locator('.journalYear h1').waitFor()
+    let year = Number(await page.locator('.journalYear h1').innerText())
+    while(year>2024) {
+      await page.getByRole('button',{name:'Previous year',exact:true}).click()
+      year = Number(await page.locator('.journalYear h1').innerText())
+    }
+    assert.equal(year,2024)
+  }
+  const day=(page,date)=>page.locator('[data-journal-date="'+date+'"]')
+  const rating=(page,n)=>page.getByRole('button',{name:'Rate day '+n+' out of 5',exact:true})
+  const saveDay=async page=>{
+    const saved=page.waitForResponse(r=>r.request().method()==='PUT')
+    await page.locator('.journalActions .primary').click()
+    assert.equal((await saved).status(),200)
+    await page.locator('.journalActions > span').filter({hasText:/^SAVED$/}).waitFor()
+  }
+  await pc.goto(base)
+  await calendar(pc)
+  assert.equal(await pc.locator('.pixel').count(),366)
+  assert.equal(await pc.locator('.pixelVoid').count(),6)
+  await day(pc,'2024-02-29').click()
+  await rating(pc,4).click()
+  const note=pc.getByRole('textbox',{name:'Today I',exact:true})
+  await note.fill('A peaceful leap day.')
+  await note.click()
+  await pc.keyboard.press('Control+a')
+  await pc.getByRole('button',{name:'Bold',exact:true}).click()
+  await tab(pc,'Notes').click()
+  await calendar(pc)
+  await day(pc,'2024-02-29').click()
+  assert.equal(await note.innerText(),'A peaceful leap day.')
+  assert.equal(await rating(pc,4).getAttribute('aria-pressed'),'true')
+  await note.locator('b').waitFor()
+  await saveDay(pc)
+  assert.equal(await day(pc,'2024-02-29').getAttribute('data-score'),'4')
+  assert.match(await pc.locator('.journalSummary').innerText(),/1\s*\/366/)
+  assert.equal(await pc.locator('.journalSummary strong').first().innerText(),'4.0/5')
+  await pc.locator('.journalSearch input').fill('peaceful')
+  await pc.locator('.journalMatches button').filter({hasText:'A peaceful leap day.'}).waitFor()
+  await phone.goto(base)
+  await calendar(phone)
+  assert.equal(await phone.locator('.journalSide').isVisible(),false)
+  await day(phone,'2024-02-29').tap()
+  await phone.locator('.journalSide').waitFor()
+  assert.equal(await phone.locator('.journalCalendar').isVisible(),false)
+  assert.equal(await phone.getByRole('textbox',{name:'Today I',exact:true}).innerText(),'A peaceful leap day.')
+  await rating(phone,5).tap()
+  await phone.getByRole('textbox',{name:'Today I',exact:true}).fill('Updated on phone.')
+  await saveDay(phone)
+  await phone.getByRole('button',{name:'Back to calendar'}).tap()
+  await day(phone,'2024-02-29').waitFor()
+  assert.equal(await day(phone,'2024-02-29').getAttribute('data-score'),'5')
+  assert.equal(await phone.evaluate(()=>document.documentElement.scrollWidth),402)
+  await pc.reload()
+  await calendar(pc)
+  await day(pc,'2024-02-29').click()
+  assert.equal(await rating(pc,5).getAttribute('aria-pressed'),'true')
+  assert.equal(await note.innerText(),'Updated on phone.')
+  const headers={'X-OwlPad':'1',Origin:base}
+  const snap=await (await fetch(base+'/api/workspace',{headers})).json()
+  assert.deepEqual(snap.items.filter(i=>i.area==='Journal').map(i=>[i.id,i.journalDate,i.rating]),[['journal-2024-02-29','2024-02-29',5]])
+  await pc.getByRole('button',{name:'Search',exact:true}).click()
+  await pc.locator('.filter input').fill('Updated on phone.')
+  assert.equal(await pc.locator('[data-entry="journal-2024-02-29"]').count(),0)
+  await tab(pc,'History').click()
+  assert.equal(await pc.locator('[data-entry="journal-2024-02-29"]').count(),0)
+  await calendar(pc)
+  await day(pc,'2024-02-29').click()
+  await pc.getByRole('button',{name:'Clear day',exact:true}).click()
+  await pc.getByRole('dialog').getByRole('button',{name:'CLEAR DAY',exact:true}).click()
+  await pc.getByRole('dialog').waitFor({state:'hidden'})
+  assert.equal(await day(pc,'2024-02-29').getAttribute('data-score'),'0')
+  await pc.getByRole('button',{name:'UNDO',exact:true}).click()
+  await pc.waitForFunction(()=>document.querySelector('[data-journal-date="2024-02-29"]')?.getAttribute('data-score')==='5')
+  await pc.getByRole('button',{name:'Next year',exact:true}).click()
+  assert.equal(await pc.locator('.pixel').count(),365)
+  assert.equal(await pc.locator('[data-journal-date="2025-02-29"]').count(),0)
+})
+
+
+test('splash framing fills desktop, ultrawide and iPhone viewports', async t => {
+  const browser=await chromium.launch({channel:'chrome'})
+  t.after(()=>browser.close())
+  for(const [width,height,dpr,mobile] of [[2560,1440,1,false],[3440,1440,1,false],[402,874,3,true]]){
+    const p=await browser.newPage({viewport:{width,height},deviceScaleFactor:dpr,isMobile:mobile,hasTouch:mobile})
+    await p.route('**/api/workspace',async route=>{
+      await new Promise(resolve=>setTimeout(resolve,300))
+      await route.continue()
+    })
+    await p.goto(base,{waitUntil:'domcontentloaded'})
+    await p.getByText('OPENING OWLPAD…',{exact:true}).waitFor()
+    await p.locator('.hero').waitFor()
+    const seen=new Set()
+    for(let i=0;i<7;i++){
+      const hero=await p.locator('.hero').boundingBox()
+      const scene=await p.locator('.scenePicker span').innerText()
+      seen.add(scene)
+      const img=p.locator('.illustration img')
+      if(await img.count()){
+        const asset=await img.evaluate(async el=>{await el.decode();return {
+          src:el.currentSrc,width:el.naturalWidth,height:el.naturalHeight,
+          box:{w:el.getBoundingClientRect().width,h:el.getBoundingClientRect().height},
+          fit:getComputedStyle(el).objectFit,
+          mask:getComputedStyle(el).maskImage,
+        }})
+        assert.equal(asset.src.endsWith('-p.webp'),mobile)
+        assert.equal(asset.fit,'cover')
+        assert.equal(asset.mask,'none')
+        assert.ok(Math.abs(asset.box.w-hero.width)<1 && Math.abs(asset.box.h-hero.height)<1)
+        assert.ok(asset.width>600 && asset.height>600)
+      }else{
+        await p.waitForFunction(()=>document.querySelector('.hero canvas')?.width>=innerWidth)
+        const canvas=await p.locator('.hero canvas').evaluate(el=>({w:el.width,h:el.height}))
+        assert.ok(canvas.w>=hero.width && canvas.h>=hero.height)
+        if(mobile) assert.ok(canvas.w>=hero.width*2.9)
+      }
+      assert.equal(await p.evaluate(()=>document.documentElement.scrollHeight),height)
+      await p.getByRole('button',{name:'Next splash'}).click()
+    }
+    assert.equal(seen.size,7)
+    await p.close()
+  }
 })

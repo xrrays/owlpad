@@ -93,7 +93,7 @@ svg {
 .brand { font-size: 24px; font-weight: 700; }
 nav {
   display: grid;
-  grid-template-columns: repeat(7,minmax(0,1fr));
+  grid-template-columns: repeat(8,minmax(0,1fr));
   background: #101010;
   border-radius: 16px;
   align-items: center;
@@ -737,49 +737,69 @@ footer .trash { padding:8px; }
 .wordmark {font:800 clamp(32px,min(8cqh,10vw),84px)/1 Bahnschrift,'Segoe UI',sans-serif;letter-spacing:.075em;color:#ffedcf}
 .wordmark span {color:#ffad53}
 .illustration {
-  position:absolute;
-  inset:0;
-  z-index:-1;
-  pointer-events:none;
-  --focus:50%;
+  position:absolute; inset:0; z-index:-1; pointer-events:none; overflow:hidden;
+  --focus:50%; --vertical:50%; --portrait:50%; --art-bg:#080808;
+  background:var(--art-bg);
 }
-.illustration[data-scene="Moonwater"] { --focus:27%; }
-.illustration[data-scene="The Six"] { --focus:82%; }
-.illustration[data-scene="Nightshift"] { --focus:41%; }
-.illustration[data-scene="Lifestream"] { --focus:25%; }
-.illustration[data-scene="Perihelion"] { --focus:86%; }
-.illustration[data-scene="After School"] { --focus:79%; }
-.illustration img {
-  width:100%;height:100%;object-fit:cover;
-  object-position:var(--focus) 43%;
-  mask-image:linear-gradient(transparent,#000 10%,#000 72%,transparent 100%);
-}
+/* Landscape and portrait are authored separately. Fill the actual hero viewport,
+   not the outer browser window, without masking away the edges of the art. */
+.illustration picture,.illustration img {display:block;width:100%;height:100%}
+.illustration img {object-fit:cover;object-position:var(--focus) var(--vertical)}
+.illustration[data-scene="Moonwater"] {--focus:34%;--vertical:48%;--portrait:53%;--art-bg:#071322}
+.illustration[data-scene="Nightshift"] {--focus:49%;--vertical:44%;--portrait:50%;--art-bg:#130f25}
+.illustration[data-scene="The Six"] {--focus:55%;--vertical:64%;--portrait:61%;--art-bg:#0b1015}
+.illustration[data-scene="Lifestream"] {--focus:40%;--vertical:51%;--portrait:55%;--art-bg:#06150e}
+.illustration[data-scene="Perihelion"] {--focus:76%;--vertical:44%;--portrait:55%;--art-bg:#100b12}
+.illustration[data-scene="After School"] {--focus:77%;--vertical:46%;--portrait:52%;--art-bg:#050505}
 .illustration::after {
   content:"";position:absolute;inset:0;
-  background:radial-gradient(ellipse 23% 28% at 50% 27%,#0009,transparent),
-    linear-gradient(#05050530,transparent 50%,#05050505 70%,#050505d9);
+  background:radial-gradient(ellipse 19% 18% at 50% 23%,#0006,transparent 100%),
+    linear-gradient(180deg,#05050518,transparent 18%,transparent 76%,#05050515 88%,#050505b8);
 }
-.illustration[data-scene="The Six"] img {object-position:var(--focus) 10%}
+.illustration[data-scene="Nightshift"]::after {
+  background:radial-gradient(ellipse 24% 18% at 50% 19%,#06041585,transparent),
+    linear-gradient(transparent 78%,#080610b8);
+}
+.illustration[data-scene="The Six"]::after {
+  background:radial-gradient(ellipse 23% 20% at 50% 22%,#0005,transparent),
+    linear-gradient(transparent 80%,#050505b8);
+}
+.illustration[data-scene="Lifestream"]::after {
+  background:radial-gradient(ellipse 25% 22% at 50% 21%,#03100988,transparent),
+    linear-gradient(transparent 77%,#03100add);
+}
+.illustration[data-scene="After School"]::after {
+  background:linear-gradient(transparent 81%,#000b);
+}
+.illustration + .centerpiece {top:23%;opacity:1;text-shadow:0 2px 8px #000b,0 0 24px #0007}
+.illustration[data-scene="Nightshift"] + .centerpiece {top:19%}
+.illustration[data-scene="Nightshift"] + .centerpiece time {
+  font-family:Consolas,monospace;color:#b5f8ff;text-shadow:0 0 12px #03ddff99,2px 1px #c21a72;
+}
+.illustration[data-scene="The Six"] + .centerpiece {top:22%}
+.illustration[data-scene="Lifestream"] + .centerpiece {top:21%}
+.illustration[data-scene="Perihelion"] + .centerpiece {top:24%}
 .illustration[data-scene="After School"] + .centerpiece {
-  background:#040404;transform:translate(-50%,-50%) rotate(-5deg) skew(-6deg);
-  padding:12px 22px;box-shadow:5px 5px #c80020,-3px -3px #fff2dc;
+  top:22%; background:#040404;transform:translate(-50%,-50%) rotate(-5deg) skew(-6deg);
+  padding:11px 20px;box-shadow:4px 4px #c80020,-2px -2px #fff2dc;
 }
 .illustration[data-scene="After School"] + .centerpiece time {font-weight:850}
-.illustration[data-scene="Nightshift"] + .centerpiece time {
-  font-family:Consolas,monospace;color:#a2f4ff;text-shadow:0 0 12px #03ddff99,2px 1px #c21a72;
-}
 .scenePicker {
   position:absolute;right:1.5%;bottom:max(5cqh,env(safe-area-inset-bottom));
   height:clamp(48px,6.3cqh,60px);padding:0 10px;border-radius:12px;
-  color:#e3dcd3bb;border:1px solid transparent;
+  color:#e3dcd3dd;border:1px solid transparent;text-shadow:0 1px 5px #000;
 }
-.scenePicker span {font:600 10px/1.2 Consolas,monospace;letter-spacing:.16em;text-transform:uppercase}
+.scenePicker span {font:600 10px/1.2 Consolas,monospace;letter-spacing:.12em;text-transform:uppercase}
 @media (hover: hover) and (pointer: fine) {
   .scenePicker:hover {border-color:var(--accent);background:#1119}
 }
 @container (min-aspect-ratio: 21/9) {
-  .illustration img {object-fit:contain;mask-image:linear-gradient(to right,transparent,#000 16%,#000 84%,transparent)}
-  .illustration {width:202cqh;left:50%;transform:translateX(-50%)}
+  .illustration[data-scene="Moonwater"] {--vertical:45%}
+  .illustration[data-scene="The Six"] {--vertical:68%}
+  .illustration[data-scene="Nightshift"] {--vertical:49%}
+  .illustration[data-scene="Lifestream"] {--vertical:55%}
+  .illustration[data-scene="Perihelion"] {--vertical:47%}
+  .illustration[data-scene="After School"] {--vertical:53%}
 }
 @container (max-width:1150px) {
   .hero .capture {width:min(810px,calc(100% - 90px));left:calc(50% - 24px)}
@@ -788,21 +808,29 @@ footer .trash { padding:8px; }
   .scenePicker {background:#100e0ddd;color:#fff0dd;border-color:#654231}
 }
 @container (max-aspect-ratio: 1/1) {
-  .illustration[data-scene] img {object-position:50% 50%}
-  .illustration img {mask-image:none}
-  .illustration::after {
-    background:radial-gradient(ellipse 45% 15% at 50% 15%,#0009,transparent),
-      linear-gradient(#05050522,transparent 35%,transparent 75%,#050505b0);
+  .illustration[data-scene] img {object-position:50% var(--portrait)}
+  .illustration::after,
+  .illustration[data-scene]::after {
+    background:radial-gradient(ellipse 44% 12% at 50% 15%,#0007,transparent),
+      linear-gradient(#05050515,transparent 18%,transparent 83%,#050505a0);
   }
   .illustration + .centerpiece {top:15%;text-shadow:0 2px 7px #000,0 0 20px #000}
-  .illustration[data-scene="Nightshift"] + .centerpiece {top:11%;text-shadow:0 2px 4px #000,0 0 14px #000}
-  .illustration[data-scene="The Six"] + .centerpiece {top:22%}
+  .illustration[data-scene="Nightshift"] + .centerpiece {top:11%}
+  .illustration[data-scene="The Six"] + .centerpiece {top:17%}
+  .illustration[data-scene="Lifestream"] + .centerpiece {top:15%}
+  .illustration[data-scene="Perihelion"] + .centerpiece {top:15%}
+  .illustration[data-scene="After School"] + .centerpiece {top:15%;padding:9px 15px}
+  .centerpiece time {font-size:clamp(30px,5.4cqh,48px)}
+  .wordmark {font-size:clamp(27px,9cqw,46px)}
 }
 @media(prefers-reduced-motion:no-preference){
-  .hero canvas,.illustration img {animation:dawn .42s ease-out}
-  @keyframes dawn {from {opacity:.15}}
+  .hero canvas,.illustration img {animation:dawn .28s ease-out}
+  @keyframes dawn {from {opacity:.6}}
 }
-
+@media (min-width:741px) and (max-width:1230px) {
+  .toolbar {width:96%;gap:12px}
+  .toolbar nav button {font-size:clamp(12px,1.25vw,16px);letter-spacing:.025em}
+}
 @media (hover: none), (pointer: coarse) {
   nav button, .joined button { -webkit-tap-highlight-color: transparent; }
   nav button[aria-current], .joined button[aria-pressed=true] {

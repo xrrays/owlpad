@@ -38,8 +38,8 @@ export function Splash() {
   return <>
     {src ? <div key={name} className="illustration" data-scene={name}>
       <picture>
-        <source media="(orientation: portrait)" srcSet={src.replace('.webp','-p.webp')}/>
-        <img src={src} alt="" fetchPriority="high" />
+        <source media="(max-aspect-ratio: 1/1)" srcSet={src.replace('.webp','-p.webp')}/>
+        <img src={src} alt="" fetchPriority="high" decoding="async" />
       </picture>
     </div> : <Panorama/>}
     <Centerpiece/>

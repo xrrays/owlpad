@@ -1,8 +1,9 @@
 import { titleCase } from './titles'
+import { isJournalDate, journalId } from './journalDate'
 
-export const areas = ['Life', 'Work', 'Codex', 'Save', 'Notes', 'Consume'] as const
+export const areas = ['Life', 'Work', 'Codex', 'Save', 'Notes', 'Consume', 'Journal'] as const
 export const genres = ['Anime', 'Anime Movies', 'Television', 'Cartoons', 'Movies', 'Animated Movies', 'Games']
-export const entrySpaces = areas.filter(a => a !== 'Consume')
+export const entrySpaces = areas.filter(a => a !== 'Consume' && a !== 'Journal')
 export const hasSubgenre = (group?: string) => group === 'Movies' || group === 'Television'
 export type Area = (typeof areas)[number]
 export type Kind = 'task' | 'note' | 'media'
@@ -27,6 +28,7 @@ export type Entry = {
   rating?: number
   order?: number
   historyOrder?: number
+  journalDate?: string
 }
 export type Snapshot = { revision: number; items: Entry[] }
 
@@ -123,12 +125,19 @@ export function validate(items: Entry[]) {
       (item.archivedAt != null && (typeof item.archivedAt !== 'string' || !Number.isFinite(Date.parse(item.archivedAt)))) ||
       [item.order, (item as Legacy).projectOrder, item.historyOrder].some(n => n != null && !Number.isSafeInteger(n)) ||
       (item.kind === 'media' && !genres.includes(item.group || '')) ||
+      (item.area === 'Journal' && (
+        item.kind !== 'note' || !!item.parent || !isJournalDate(item.journalDate) ||
+        item.id !== journalId(item.journalDate) || item.title !== item.journalDate ||
+        !Number.isInteger(item.rating) || item.rating! < 1 || item.rating! > 5 ||
+        item.archived || item.list || item.done || item.watching || item.completedGame || item.group
+      )) ||
+      (item.area !== 'Journal' && item.journalDate != null) ||
       (item.rating != null &&
         (!Number.isInteger(item.rating) || item.rating < 1 || item.rating > 10)) ||
       index.size !== items.length
     )
       throw Error('Invalid backup data.')
-    if (item.exactTitle !== true) item.title = titleCase(item.title)
+    if (item.area !== 'Journal' && item.exactTitle !== true) item.title = titleCase(item.title)
     let cursor = item
     const seen = new Set([item.id])
     while (cursor.parent) {
