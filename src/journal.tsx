@@ -208,8 +208,8 @@ export function Journal({db,busy,phone,drafts,setDraft,save}:Props) {
             const rating = entry?.rating ?? 0, draft = drafts[date], dream = hasDream(entry)
             return <button type="button" className="pixel" key={m} data-journal-date={date}
               data-score={rating} data-dream={dream} data-highlight={highlight===null ? undefined : !future && (highlight==='dream' ? dream : rating===highlight) ? 'match' : 'dim'} data-today={date===today} data-draft={!!draft} data-future={future}
-              aria-label={fullDay(date)+', '+(rating ? rating+'/5' : future ? 'Future day' : 'Unlogged')+(dream ? ', Dream logged' : '')}
-              title={fullDay(date)+(rating ? ' · '+rating+'/5' : '')+(dream ? ' · Dream logged' : '')}
+              aria-label={fullDay(date)+', '+(rating ? rating+'/5' : future ? 'Future day' : 'Unlogged')+(dream ? ', Dream logged' : '')+(draft ? ', Unsaved changes' : '')}
+              title={fullDay(date)+(rating ? ' · '+rating+'/5' : '')+(dream ? ' · Dream logged' : '')+(draft ? ' · Unsaved changes' : '')}
               aria-pressed={selected===date} disabled={future} tabIndex={selected===date ? 0 : -1}
               onClick={()=>choose(date)} onKeyDown={e=>cellKey(e,date)}/>
           })}
@@ -219,10 +219,10 @@ export function Journal({db,busy,phone,drafts,setDraft,save}:Props) {
         {[1,2,3,4,5,0].map(n=><button key={n} type="button" aria-pressed={highlight===n}
           aria-label={n ? 'Highlight '+n+'/5 days' : 'Highlight unlogged days'}
           onClick={()=>setHighlight(old=>old===n ? null : n)}>
-          <i data-score={n}/>{n ? n : 'Unlogged'}
+          <i data-score={n}/>{n ? n : 'UNLOGGED'}
         </button>)}
         <button type="button" className="dreamLegend" aria-pressed={highlight==='dream'} aria-label="Highlight dream days"
-          onClick={()=>setHighlight(old=>old==='dream' ? null : 'dream')}><i/> Dreams</button>
+          onClick={()=>setHighlight(old=>old==='dream' ? null : 'dream')}><i/> DREAMS</button>
       </div>
       <YearStats year={year} entries={entries}/>
       {phone && analytics}
@@ -266,10 +266,10 @@ export function Journal({db,busy,phone,drafts,setDraft,save}:Props) {
       </div>
       {!phone && <>{analytics}</>}
     </section>
-    {confirmClear && <Dialog title="Clear Journal Day?" close={()=>setConfirmClear(false)}>
-      <div className="preferences"><p>Remove the rating, Today's notes, and any dream entry for {formatDay(selected,{month:'long',day:'numeric',year:'numeric'})}?</p>
+    {confirmClear && <Dialog title="Clear Journal Day?" hideHeader close={()=>setConfirmClear(false)}>
+      <div className="preferences">
         <button className="primary" disabled={blocked} onClick={clear}>CLEAR DAY</button>
-        <button onClick={()=>setConfirmClear(false)}>CANCEL</button>
+        <button autoFocus onClick={()=>setConfirmClear(false)}>CANCEL</button>
       </div>
     </Dialog>}
   </main>

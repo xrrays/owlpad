@@ -9,10 +9,12 @@ export function Dialog({
   title,
   close,
   children,
+  hideHeader = false,
 }: {
   title: string
   close: () => void
   children: ReactNode
+  hideHeader?: boolean
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -29,12 +31,12 @@ export function Dialog({
       }}
       aria-label={title}
     >
-      <header>
+      {!hideHeader && <header>
         <strong>{title}</strong>
         <button type="button" aria-label="Close" onClick={close}>
           <Icon name="close" />
         </button>
-      </header>
+      </header>}
       {children}
     </dialog>
   )
