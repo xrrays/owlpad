@@ -6,6 +6,10 @@ dialog .formatBar {border-top:0;padding-inline:6px}
 .formatBar button {color:#c3c0bd;flex:0 1 34px;min-width:0;height:32px;border-radius:6px;font:500 15px system-ui}
 @media (hover: hover) and (pointer: fine) {
   .formatBar button:hover {background:#202020}
+  /* Desktop uses the keyboard shortcuts; touch devices retain these controls. */
+  .formatBar button[aria-label="Bullet list"],
+  .formatBar button[aria-label="Outdent"],
+  .formatBar button[aria-label="Indent"] {display:none}
 }
 .formatBar button[aria-pressed=true] {color:#ffa563;background:#2a1d13}
 .formatBar button:nth-child(1) {font-weight:800}

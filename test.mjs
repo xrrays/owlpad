@@ -620,6 +620,10 @@ test('Journal leap-year grid, one record per day, rich notes, cross-device edits
   assert.equal(await pc.locator('.pixelVoid').count(),6)
   await day(pc,'2028-02-29').click()
   await rating(pc,4).click()
+  assert.deepEqual(await pc.locator('.journalRating button small').allTextContents(),['AWFUL','INDIFFERENT','GOOD','POSITIVE','CORE'])
+  for(const name of ['Bullet list','Outdent','Indent']) {
+    assert.equal(await pc.locator('.formatBar button[aria-label="'+name+'"]').isVisible(),false)
+  }
   const note=pc.getByRole('textbox',{name:'Today I',exact:true})
   await note.fill('A peaceful leap day.')
   await note.click()
@@ -642,6 +646,9 @@ test('Journal leap-year grid, one record per day, rich notes, cross-device edits
   assert.equal(await phone.locator('.journalSide').isVisible(),false)
   await day(phone,'2028-02-29').tap()
   await phone.locator('.journalSide').waitFor()
+  for(const name of ['Bullet list','Outdent','Indent']) {
+    assert.equal(await phone.getByRole('button',{name,exact:true}).isVisible(),true)
+  }
   assert.equal(await phone.locator('.journalCalendar').isVisible(),false)
   assert.equal(await phone.getByRole('textbox',{name:'Today I',exact:true}).innerText(),'A peaceful leap day.')
   await rating(phone,5).tap()

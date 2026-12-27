@@ -9,7 +9,7 @@ import './journal.css'
 
 const firstYear = 2026
 const scores = [1,2,3,4,5]
-const moods = ['Unlogged','Terrible','Bad','Average','Good','Excellent']
+const moods = ['Unlogged','AWFUL','INDIFFERENT','GOOD','POSITIVE','CORE']
 type DayValue = NoteValue & {rating?: number}
 export type JournalDraft = DayValue & {original: DayValue}
 
