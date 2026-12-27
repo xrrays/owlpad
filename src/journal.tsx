@@ -10,14 +10,17 @@ import './journal.css'
 const firstYear = 2026
 const scores = [1,2,3,4,5]
 const moods = ['Unlogged','AWFUL','INDIFFERENT','GOOD','POSITIVE','CORE']
-type DayValue = NoteValue & {rating?: number}
+type DayValue = NoteValue & {rating?: number; dream: string; dreamMarkup?: string}
+type JournalField = 'today' | 'dream'
+const hasDream = (item?: Entry) => !!item?.dream?.trim()
 export type JournalDraft = DayValue & {original: DayValue}
 
 function valueOf(item?: Entry): DayValue {
-  return {rating:item?.rating,note:item?.note ?? '',noteMarkup:item?.noteMarkup}
+  return {rating:item?.rating ?? undefined,note:item?.note ?? '',noteMarkup:item?.noteMarkup,
+    dream:item?.dream ?? '',dreamMarkup:item?.dreamMarkup}
 }
 function sameDay(a: DayValue, b: DayValue) {
-  return a.rating === b.rating && sameNote(a,b)
+  return a.rating === b.rating && sameNote(a,b) && a.dream === b.dream && a.dreamMarkup === b.dreamMarkup
 }
 function avg(entries: Entry[]) {
   return entries.length ? entries.reduce((sum, item) => sum + item.rating!,0)/entries.length : undefined
@@ -25,12 +28,15 @@ function avg(entries: Entry[]) {
 
 function YearStats({entries,year}: {entries: Entry[];year:number}) {
   const total = Array.from({length:12},(_,m)=>daysInMonth(year,m+1)).reduce((a,b)=>a+b,0)
-  const mean = avg(entries)
-  const positive = entries.filter(item => item.rating! >= 4).length
+  const rated = entries.filter(item=>item.rating != null)
+  const mean = avg(rated)
+  const positive = rated.filter(item => item.rating! >= 4).length
+  const dreams = entries.filter(hasDream).length
   return <div className="journalSummary" aria-label="Year summary">
     <div><span>AVERAGE</span><strong>{mean?.toFixed(1) ?? '—'}<small>/5</small></strong></div>
-    <div><span>DAYS LOGGED</span><strong>{entries.length}<small>/{total}</small></strong></div>
-    <div title="Percentage of logged days rated 4/5 or 5/5"><span>RATED 4–5/5</span><strong>{entries.length ? Math.round(positive/entries.length*100)+'%' : '—'}</strong></div>
+    <div title="Days with a daily rating"><span>DAYS LOGGED</span><strong>{rated.length}<small>/{total}</small></strong></div>
+    <div title="Percentage of logged days rated 4/5 or 5/5"><span>RATED 4–5/5</span><strong>{rated.length ? Math.round(positive/rated.length*100)+'%' : '—'}</strong></div>
+    <div className="dreamSummary" title="Days with a dream entry"><span>DREAMS LOGGED</span><strong>{dreams}</strong></div>
   </div>
 }
 
@@ -80,7 +86,8 @@ export function Journal({db,busy,phone,drafts,setDraft,save}:Props) {
   const [detail,setDetail] = useState(false)
   const [confirmClear,setConfirmClear] = useState(false)
   const [query,setQuery] = useState('')
-  const [highlight,setHighlight] = useState<number | null>(null)
+  const [highlight,setHighlight] = useState<number | 'dream' | null>(null)
+  const [field,setField] = useState<JournalField>('today')
   const year = Number(selected.slice(0,4)), currentYear = Number(today.slice(0,4))
   useEffect(()=>{
     const update=()=>setToday(localDay())
@@ -100,13 +107,17 @@ export function Journal({db,busy,phone,drafts,setDraft,save}:Props) {
   const dirty = !!pending
   const text = query.trim().toLowerCase()
   const matches = text ? entries.filter(i=>(i.note ?? '').toLowerCase().includes(text) ||
+    (i.dream ?? '').toLowerCase().includes(text) ||
     i.journalDate!.includes(text) || fullDay(i.journalDate!).toLowerCase().includes(text))
     .sort((a,b)=>b.journalDate!.localeCompare(a.journalDate!)) : []
   const blocked = busy || conflict || selected > today
+  const hasContent = value.rating !== undefined || !!value.note.trim() || !!value.dream.trim()
 
-  function choose(date:string, openDetail = true) {
+  function choose(date:string, openDetail = true, nextField?: JournalField) {
     if (date > today) return
     select(date)
+    if (nextField) setField(nextField)
+    else if (highlight==='dream' && openDetail) setField('dream')
     if (openDetail) setDetail(true)
   }
   function changeYear(next:number) {
@@ -122,9 +133,15 @@ export function Journal({db,busy,phone,drafts,setDraft,save}:Props) {
     setDraft(selected,sameDay(next,saved) ? undefined : next)
   }
   async function commit() {
-    if (blocked || !dirty || value.rating === undefined) return
+    if (blocked || !dirty) return
+    // Removing the last content of an unrated day removes the empty entry.
+    if (!hasContent) {
+      if (!item || await save([...db.index.values()].filter(i=>i.id!==item.id),true)) setDraft(selected)
+      return
+    }
     const entry:Entry = {id:journalId(selected),title:selected,exactTitle:true,area:'Journal',
-      parent:'',kind:'note',journalDate:selected,rating:value.rating,note:value.note,noteMarkup:value.noteMarkup}
+      parent:'',kind:'note',journalDate:selected,rating:value.rating,note:value.note,noteMarkup:value.noteMarkup,
+      dream:value.dream.trim() ? value.dream : undefined,dreamMarkup:value.dream.trim() ? value.dreamMarkup : undefined}
     if (await save(db.update(entry),true)) setDraft(selected)
   }
   async function clear() {
@@ -150,14 +167,19 @@ export function Journal({db,busy,phone,drafts,setDraft,save}:Props) {
   }
 
   const analytics = <>
-    <Statistics entries={entries}/>
+    <Statistics entries={entries.filter(item=>item.rating != null)}/>
     <div className="journalSearch">
         <div className="filter"><Icon name="Search" size={18}/><input type="search" aria-label="Search journal year" placeholder="Search This Year" value={query} onChange={e=>setQuery(e.target.value)}/></div>
         {text && <div className="journalMatches">
-          {matches.length ? matches.map(i=><button key={i.id} onClick={()=>choose(i.journalDate!)}>
-            <strong>{formatDay(i.journalDate!,{month:'short',day:'numeric'})}</strong>
-            <span>{i.note || 'No notes'}</span><i data-score={i.rating}>{i.rating}/5</i>
-          </button>) : <p>No matches</p>}
+          {matches.length ? matches.map(i=>{
+            const dreamMatch = (i.dream ?? '').toLowerCase().includes(text) && !(i.note ?? '').toLowerCase().includes(text)
+            return <button key={i.id} onClick={()=>choose(i.journalDate!,true,dreamMatch || (!i.note && hasDream(i)) ? 'dream' : 'today')}>
+              <strong>{formatDay(i.journalDate!,{month:'short',day:'numeric'})}</strong>
+              <span>{dreamMatch ? i.dream : i.note || i.dream || 'No notes'}</span>
+              {i.rating != null && <i data-score={i.rating}>{i.rating}/5</i>}
+              {hasDream(i) && <i className="dreamDot" title="Dream logged"/>}
+            </button>
+          }) : <p>No matches</p>}
         </div>}
       </div>
   </>
@@ -183,11 +205,11 @@ export function Journal({db,busy,phone,drafts,setDraft,save}:Props) {
           {Array.from({length:12},(_,m)=>m+1).map(m=>{
             if (d > daysInMonth(year,m)) return <span key={m} className="pixelVoid"/>
             const date = dateKey(year,m,d), entry = days.get(date), future = date > today
-            const rating = entry?.rating ?? 0, draft = drafts[date]
+            const rating = entry?.rating ?? 0, draft = drafts[date], dream = hasDream(entry)
             return <button type="button" className="pixel" key={m} data-journal-date={date}
-              data-score={rating} data-highlight={highlight===null ? undefined : !future && rating===highlight ? 'match' : 'dim'} data-today={date===today} data-draft={!!draft} data-future={future}
-              aria-label={fullDay(date)+', '+(rating ? rating+'/5' : future ? 'Future day' : 'Unlogged')}
-              title={fullDay(date)+(rating ? ' · '+rating+'/5' : '')}
+              data-score={rating} data-dream={dream} data-highlight={highlight===null ? undefined : !future && (highlight==='dream' ? dream : rating===highlight) ? 'match' : 'dim'} data-today={date===today} data-draft={!!draft} data-future={future}
+              aria-label={fullDay(date)+', '+(rating ? rating+'/5' : future ? 'Future day' : 'Unlogged')+(dream ? ', Dream logged' : '')}
+              title={fullDay(date)+(rating ? ' · '+rating+'/5' : '')+(dream ? ' · Dream logged' : '')}
               aria-pressed={selected===date} disabled={future} tabIndex={selected===date ? 0 : -1}
               onClick={()=>choose(date)} onKeyDown={e=>cellKey(e,date)}/>
           })}
@@ -199,6 +221,8 @@ export function Journal({db,busy,phone,drafts,setDraft,save}:Props) {
           onClick={()=>setHighlight(old=>old===n ? null : n)}>
           <i data-score={n}/>{n ? n : 'Unlogged'}
         </button>)}
+        <button type="button" className="dreamLegend" aria-pressed={highlight==='dream'} aria-label="Highlight dream days"
+          onClick={()=>setHighlight(old=>old==='dream' ? null : 'dream')}><i/> Dreams</button>
       </div>
       <YearStats year={year} entries={entries}/>
       {phone && analytics}
@@ -220,8 +244,15 @@ export function Journal({db,busy,phone,drafts,setDraft,save}:Props) {
           </button>)}
         </div>
         <div className="journalWriting">
-          <h3>Today I:</h3>
-          <RichNote key={selected} label="Today I" value={value} onChange={update} onSave={commit} readOnly={blocked}/>
+          <div className="journalFields" role="group" aria-label="Journal entry type">
+            <button type="button" aria-pressed={field==='today'} onClick={()=>setField('today')}>Today I:</button>
+            <button type="button" aria-pressed={field==='dream'} onClick={()=>setField('dream')}>I Dreamed:{!!value.dream.trim() && <i className="dreamDot"/>}</button>
+          </div>
+          {field==='today' ?
+            <RichNote key={selected+'-today'} label="Today I" value={value} onChange={update} onSave={commit} readOnly={blocked}/> :
+            <RichNote key={selected+'-dream'} label="I Dreamed" value={{note:value.dream,noteMarkup:value.dreamMarkup}}
+              onChange={next=>update({dream:next.note,dreamMarkup:next.noteMarkup})} onSave={commit} readOnly={blocked}/>}
+
         </div>
         {conflict && <div className="journalConflict" role="alert">This day changed on another device. Copy your draft if needed, then reload the saved day.
           <button onClick={()=>setDraft(selected)}>Reload day</button>
@@ -230,13 +261,13 @@ export function Journal({db,busy,phone,drafts,setDraft,save}:Props) {
           {item && <button className="journalClear" disabled={blocked} title="Clear day" aria-label="Clear day" onClick={()=>setConfirmClear(true)}><Icon name="trash" size={19}/></button>}
           <span>{dirty ? 'UNSAVED' : item ? 'SAVED' : 'UNLOGGED'}</span>
           {dirty && <button className="journalDiscard" disabled={busy} onClick={()=>setDraft(selected)}>DISCARD</button>}
-          <button className="primary" disabled={blocked || !dirty || !value.rating} onClick={commit}>SAVE</button>
+          <button className="primary" disabled={blocked || !dirty || (!hasContent && !item)} onClick={commit}>SAVE</button>
         </footer>
       </div>
       {!phone && <>{analytics}</>}
     </section>
     {confirmClear && <Dialog title="Clear Journal Day?" close={()=>setConfirmClear(false)}>
-      <div className="preferences"><p>Remove the rating and notes for {formatDay(selected,{month:'long',day:'numeric',year:'numeric'})}?</p>
+      <div className="preferences"><p>Remove the rating, Today's notes, and any dream entry for {formatDay(selected,{month:'long',day:'numeric',year:'numeric'})}?</p>
         <button className="primary" disabled={blocked} onClick={clear}>CLEAR DAY</button>
         <button onClick={()=>setConfirmClear(false)}>CANCEL</button>
       </div>

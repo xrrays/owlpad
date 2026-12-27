@@ -29,6 +29,8 @@ export type Entry = {
   order?: number
   historyOrder?: number
   journalDate?: string
+  dream?: string
+  dreamMarkup?: string
 }
 export type Snapshot = { revision: number; items: Entry[] }
 
@@ -119,6 +121,8 @@ export function validate(items: Entry[]) {
       typeof item.parent !== 'string' ||
       (item.note != null && typeof item.note !== 'string') ||
       (item.noteMarkup != null && typeof item.noteMarkup !== 'string') ||
+      (item.dream != null && typeof item.dream !== 'string') ||
+      (item.dreamMarkup != null && typeof item.dreamMarkup !== 'string') ||
       (item.label != null && typeof item.label !== 'string') ||
       (item.kind === 'media') !== (item.area === 'Consume' && !item.parent) ||
       [item.list,item.watching,item.completedGame,item.done,item.archived,item.superhero].some(v => v != null && typeof v !== 'boolean') ||
@@ -128,10 +132,11 @@ export function validate(items: Entry[]) {
       (item.area === 'Journal' && (
         item.kind !== 'note' || !!item.parent || !isJournalDate(item.journalDate) ||
         item.id !== journalId(item.journalDate) || item.title !== item.journalDate ||
-        !Number.isInteger(item.rating) || item.rating! < 1 || item.rating! > 5 ||
+        (item.rating != null && (!Number.isInteger(item.rating) || item.rating < 1 || item.rating > 5)) ||
+        (item.rating == null && !item.note?.trim() && !item.dream?.trim()) ||
         item.archived || item.list || item.done || item.watching || item.completedGame || item.group
       )) ||
-      (item.area !== 'Journal' && item.journalDate != null) ||
+      (item.area !== 'Journal' && (item.journalDate != null || item.dream != null || item.dreamMarkup != null)) ||
       (item.rating != null &&
         (!Number.isInteger(item.rating) || item.rating < 1 || item.rating > 10)) ||
       index.size !== items.length
