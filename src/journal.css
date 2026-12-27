@@ -54,7 +54,14 @@
 .pixel[data-draft="true"]::after {content:''; width:5px;height:5px;background:#ffe0b9;border-radius:50%;position:absolute;top:2px;right:2px}
 .pixel:focus-visible {outline-offset:1px}
 .pixelLegend {display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:10px; padding:13px 0 11px}
-.pixelLegend span {display:flex; align-items:center; gap:5px; font-size:.72rem; color:var(--muted)}
+.pixelLegend button {display:flex; align-items:center; gap:5px; font-size:.72rem; color:var(--muted); border:1px solid transparent; border-radius:5px; padding:3px 5px; -webkit-tap-highlight-color:transparent}
+.pixelLegend button[aria-pressed=true] {border-color:var(--accent); color:var(--text); background:#211910}
+.pixel[data-highlight="dim"] {opacity:.24}
+.pixel[data-highlight="match"] {box-shadow:inset 0 0 0 1px #ffffff85}
+.pixel[data-highlight="match"][data-today="true"] {box-shadow:inset 0 0 0 1.5px #ffd4a3}
+@media (hover:hover) and (pointer:fine) {
+  .pixelLegend button:hover {border-color:var(--accent)}
+}
 .pixelLegend i {display:block; width:13px;height:13px;border-radius:3px;background:var(--mood)}
 .journalSummary {display:grid;grid-template-columns:repeat(3,minmax(0,1fr)); border-top:1px solid var(--edge); padding:13px 0 0; gap:10px}
 .journalSummary div {display:flex;flex-direction:column;gap:5px;min-width:0}
@@ -135,8 +142,8 @@
 .journal[data-phone=true] .pixelGrid {height:clamp(405px,calc(100dvh - 300px),630px);grid-template-columns:1.12rem repeat(12,minmax(0,1fr));gap:2px}
 .journal[data-phone=true] .monthAxis,.journal[data-phone=true] .dayAxis {font-size:.59rem;letter-spacing:0}
 .journal[data-phone=true] .pixel {border-radius:2px}
-.journal[data-phone=true] .pixelLegend {gap:8px;padding:10px 0}
-.journal[data-phone=true] .pixelLegend span {font-size:.7rem}
+.journal[data-phone=true] .pixelLegend {gap:2px;padding:10px 0}
+.journal[data-phone=true] .pixelLegend button {font-size:.7rem;padding:3px 4px}
 .journal[data-phone=true] .journalSummary {padding:11px 0 16px;gap:6px}
 .journal[data-phone=true] .journalSummary span {font-size:.6rem}
 .journal[data-phone=true] .journalSummary strong {font-size:1.21rem}

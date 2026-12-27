@@ -80,6 +80,7 @@ export function Journal({db,busy,phone,drafts,setDraft,save}:Props) {
   const [detail,setDetail] = useState(false)
   const [confirmClear,setConfirmClear] = useState(false)
   const [query,setQuery] = useState('')
+  const [highlight,setHighlight] = useState<number | null>(null)
   const year = Number(selected.slice(0,4)), currentYear = Number(today.slice(0,4))
   useEffect(()=>{
     const update=()=>setToday(localDay())
@@ -184,7 +185,7 @@ export function Journal({db,busy,phone,drafts,setDraft,save}:Props) {
             const date = dateKey(year,m,d), entry = days.get(date), future = date > today
             const rating = entry?.rating ?? 0, draft = drafts[date]
             return <button type="button" className="pixel" key={m} data-journal-date={date}
-              data-score={rating} data-today={date===today} data-draft={!!draft} data-future={future}
+              data-score={rating} data-highlight={highlight===null ? undefined : !future && rating===highlight ? 'match' : 'dim'} data-today={date===today} data-draft={!!draft} data-future={future}
               aria-label={fullDay(date)+', '+(rating ? rating+'/5' : future ? 'Future day' : 'Unlogged')}
               title={fullDay(date)+(rating ? ' · '+rating+'/5' : '')}
               aria-pressed={selected===date} disabled={future} tabIndex={selected===date ? 0 : -1}
@@ -193,7 +194,11 @@ export function Journal({db,busy,phone,drafts,setDraft,save}:Props) {
         </Fragment>)}
       </div>
       <div className="pixelLegend" aria-label="Rating legend">
-        {[1,2,3,4,5,0].map(n=><span key={n}><i data-score={n}/>{n ? n : 'Unlogged'}</span>)}
+        {[1,2,3,4,5,0].map(n=><button key={n} type="button" aria-pressed={highlight===n}
+          aria-label={n ? 'Highlight '+n+'/5 days' : 'Highlight unlogged days'}
+          onClick={()=>setHighlight(old=>old===n ? null : n)}>
+          <i data-score={n}/>{n ? n : 'Unlogged'}
+        </button>)}
       </div>
       <YearStats year={year} entries={entries}/>
       {phone && analytics}
